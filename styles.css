@@ -304,13 +304,20 @@ main{max-width:1060px; margin:0 auto; padding:28px var(--gutter) 64px}
 .btn--neutral{background:var(--bg-elevated); color:var(--label); border-color:var(--line); box-shadow:var(--offset-azul)}
 .btn--neutral:hover{color:var(--label); box-shadow:6px 6px 0 var(--azul)}
 .btn--neutral.btn--sm{box-shadow:3px 3px 0 var(--azul)}
-.btn--ghost,.btn--alert{background:none; border-color:transparent; box-shadow:none; color:var(--blue); font-weight:600; padding:0 12px}
-.btn--ghost:hover,.btn--alert:hover{transform:none; box-shadow:none; background:var(--bg-fill); color:var(--blue)}
-.btn--ghost:active,.btn--alert:active{transform:scale(.97)}
+.btn--ghost{background:none; border-color:transparent; box-shadow:none; color:var(--blue); font-weight:600; padding:0 12px}
+.btn--ghost:hover{transform:none; box-shadow:none; background:var(--bg-fill); color:var(--blue)}
+.btn--ghost:active{transform:scale(.97)}
 .btn--success{background:var(--green-fill); color:var(--on-green)}
 .btn--success:hover{color:var(--on-green)}
-.btn--alert,.btn--alert:hover{color:var(--red)}
-.btn.is-destructive,.btn.is-destructive:hover{color:var(--red)}
+/* destrutivo (zerar, apagar): o mesmo botão impresso do resto, em tinta vermelha no texto e na
+   sombra. Antes era texto vermelho solto, sem contorno, e destoava da interface. */
+.btn--alert,.btn.is-destructive{background:var(--bg-elevated); color:var(--red); border-color:var(--line);
+  box-shadow:4px 4px 0 var(--vermelho)}
+.btn--alert.btn--sm,.btn.is-destructive.btn--sm{box-shadow:3px 3px 0 var(--vermelho)}
+.btn--alert:hover,.btn.is-destructive:hover{background:var(--red-tint); color:var(--red);
+  transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--vermelho)}
+.btn--alert:active,.btn.is-destructive:active{transform:translate(3px,3px); box-shadow:0 0 0 var(--vermelho)}
+.btn.is-destructive.btn--icon{padding:0}
 .btn--icon{width:46px; padding:0}
 .btn--icon.btn--sm{width:36px; min-height:36px}
 .btn:disabled{opacity:.35; cursor:default; pointer-events:none; box-shadow:none}
