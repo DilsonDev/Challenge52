@@ -238,9 +238,14 @@ main{max-width:1060px; margin:0 auto; padding:28px var(--gutter) 64px}
   .ex__acoes>.joined .btn{flex:1}
   .ex__acoes>.btn{flex:1 1 100%}
 }
+/* durações do cronômetro: 6 colunas iguais. Em mono caixa alta, com o padding padrão do
+   segmentado, "25 MIN" passava da borda da janela (392px úteis). Abaixo de 520px, 2 linhas de 3. */
+#timerPresets{display:grid; grid-template-columns:repeat(6,1fr)}
+#timerPresets button{padding:0 4px; letter-spacing:.02em}
 @media (max-width:520px){
-  #timerPresets{display:grid; grid-template-columns:repeat(3,1fr)}
-  #timerPresets button{padding:0 6px}
+  /* em 2 linhas a pílula ficava oval: cantos arredondados no lugar */
+  #timerPresets{grid-template-columns:repeat(3,1fr); border-radius:20px}
+  #timerPresets button{border-radius:15px}
 }
 .monthsec__bar{width:120px}
 @media (max-width:833px){.monthsec__bar{width:auto}}
