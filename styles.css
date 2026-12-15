@@ -236,7 +236,7 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
   .chrow__acoes>.btn:not(.btn--icon){flex:1}
   /* topo da semana: Mapa à esquerda, contador e setas à direita */
   .semnav{flex:1 1 100%; margin-left:0}
-  .semnav__mapa{margin-right:auto; margin-left:-10px}
+  .semnav .semnav__mapa{margin-right:auto; margin-left:0; padding-left:0}   /* dentro do padding da página */
   /* registro: contador e "Completar" ocupam a largura, um em cima do outro */
   .ex__acoes{flex:1 1 100%; margin-left:0}
   .ex__acoes>.joined{display:flex; flex:1 1 100%}
