@@ -1,0 +1,1965 @@
+/* Challenge 52 — Diário de Treino
+   UI segundo as Apple Human Interface Guidelines (tokens em styles.css).
+   Estado 100% local (localStorage), sem dependências. Testes de lógica: tests/logic.test.mjs */
+
+const DATA   = window.C52_DATA;
+const WEEKS  = DATA.weeks;
+const MONTHS = DATA.months;
+const KEY    = 'c52.db.v2';
+const OLDKEY = 'c52.state.v1';   // formato antigo (um único desafio) — migrado no load()
+
+const LEVELS = [
+  { id:'HARDCORE', label:'Hardcore', desc:'Volume máximo. Para quem quer virar a chave em um ano.' },
+  { id:'HEAVY',    label:'Heavy',    desc:'Pesado, mas sustentável com prática diária consistente.' },
+  { id:'STANDARD', label:'Standard', desc:'O caminho padrão do desafio. Equilibra com trabalho e vida.' },
+  { id:'LIGHT',    label:'Light',    desc:'Volume mínimo. Prioriza constância acima de quantidade.' },
+];
+/* Duração de cada gesto nas semanas do mês 5 (o primeiro exercício de cada uma é o cronometrado).
+   A semana 29 (gesto de animais) não fixa tempo. */
+const GESTURE_SECS = { 19:30, 20:60, 21:120, 22:300 };
+const fmtSecs = s => s<60 ? s+'s' : (s/60)+' min';
+/* Total de desenhos do ano por nível — calculado uma vez (era repetido em 4 telas). */
+const LEVEL_TOTALS = LEVELS.map((l,i)=>WEEKS.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+(e.t[i]||1),0),0));
+
+/* Uma patente inicial + uma por mês concluído = 13. Precisa casar com rankLadder(),
+   senão a última fica inalcançável. O fechamento do mês 12 é o fim do desafio,
+   então a patente dele é a final. */
+const RANKS = [
+  'Rabiscador','Construtor de caixas','Olho calibrado','Designer de shapes','Escultor de formas',
+  'Caçador de gesto','Anatomista','Naturalista','Arquivista visual','Texturista','Cenógrafo',
+  'Mestre dos valores','Ilustrador C52'
+];
+
+const NAV = [
+  ['painel','Painel','gauge'], ['mapa','Mapa','map'], ['conquistas','Conquistas','trophy'],
+  ['guia','Guia','book'], ['ajustes','Ajustes','settings'],
+];
+
+const BADGES = [
+  { id:'primeiro',  i:'✏️', n:'Primeiro traço',      d:'Registrou o primeiro desenho.',                  f:s=>total()>=1 },
+  { id:'cem',       i:'💯', n:'Cem',                 d:'100 desenhos registrados.',                      f:s=>total()>=100 },
+  { id:'quinhentos',i:'🗿', n:'Quinhentos',          d:'500 desenhos registrados.',                      f:s=>total()>=500 },
+  { id:'mil',       i:'🏔️', n:'Mil',                 d:'1000 desenhos registrados.',                     f:s=>total()>=1000 },
+  { id:'w1',        i:'📦', n:'Caixa fechada',       d:'Concluiu a Semana 1 inteira.',                   f:s=>weekDone(1) },
+  { id:'mes1',      i:'🧱', n:'Fundação',            d:'Concluiu um mês completo.',                      f:s=>MONTHS.some(m=>monthDone(m.n)) },
+  { id:'metade',    i:'🌗', n:'Meio caminho',        d:'26 semanas concluídas.',                         f:s=>doneWeeks()>=26 },
+  { id:'gesto',     i:'🤸', n:'Gesto no sangue',     d:'Concluiu o mês 5 (Gesto).',                      f:s=>monthDone(5) },
+  { id:'anatomia',  i:'🦴', n:'Sob a pele',          d:'Concluiu o mês 6 (Anatomia).',                   f:s=>monthDone(6) },
+  { id:'cor',       i:'🎨', n:'Cromatista',          d:'Concluiu o mês 12 (Cor).',                       f:s=>monthDone(12) },
+  { id:'c52',       i:'🏆', n:'Challenge 52',        d:'Concluiu as 52 semanas. Parabéns.',              f:s=>doneWeeks()===52 },
+  { id:'streak3',   i:'🔥', n:'Três dias',           d:'3 dias seguidos desenhando.',                    f:s=>streak().best>=3 },
+  { id:'streak7',   i:'🔥', n:'Uma semana inteira',  d:'7 dias seguidos desenhando.',                    f:s=>streak().best>=7 },
+  { id:'streak30',  i:'🌋', n:'Trinta dias',         d:'30 dias seguidos desenhando.',                   f:s=>streak().best>=30 },
+  { id:'maratona',  i:'⚡', n:'Maratona',            d:'50+ desenhos em um único dia.',                  f:s=>Object.values(s.log).some(v=>v>=50) },
+  { id:'timer10',   i:'⏱️', n:'Contra o relógio',    d:'Usou o cronômetro 10 vezes.',                    f:s=>(s.timerUses||0)>=10 },
+  { id:'timer50',   i:'⌛', n:'Escravo do timer',    d:'Usou o cronômetro 50 vezes.',                    f:s=>(s.timerUses||0)>=50 },
+  { id:'notas',     i:'📝', n:'Diarista',            d:'Anotou reflexões em 10 semanas.',                f:s=>Object.values(s.notes).filter(t=>t&&t.trim().length>20).length>=10 },
+  { id:'hardcore',  i:'💀', n:'Hardcore de verdade', d:'Concluiu uma semana inteira no nível Hardcore.', f:s=>s.level==='HARDCORE' && doneWeeks()>=1 },
+  { id:'roleta',    i:'🎲', n:'Sorte é treino',      d:'Girou a roleta 20 vezes.',                       f:s=>(s.spins||0)>=20 },
+];
+
+/* ═══════════════════ ícones (inline SVG, stroke currentColor) ═══════════════════ */
+const ICONS = {
+  layers:'<path d="M12 3 3 7.5l9 4.5 9-4.5Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17.5 9 4.5 9-4.5"/>',
+  gauge:'<path d="M12 14l4-4"/><path d="M3.4 19a10 10 0 1 1 17.2 0"/>',
+  map:'<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6Z"/><path d="M9 3v15"/><path d="M15 6v15"/>',
+  trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4.5v1A3.5 3.5 0 0 0 8 10.5"/><path d="M17 6h2.5v1A3.5 3.5 0 0 1 16 10.5"/><path d="M12 14v4"/><path d="M8.5 21h7"/>',
+  book:'<path d="M4 5a2.5 2.5 0 0 1 2.5-2.5H20v16H6.5A2.5 2.5 0 0 0 4 21Z"/><path d="M9 7h7"/><path d="M9 11h5"/>',
+  settings:'<path d="M4 6h9"/><path d="M17.5 6H20"/><circle cx="15.2" cy="6" r="2.2"/><path d="M4 12h4.5"/><path d="M13 12h7"/><circle cx="10.8" cy="12" r="2.2"/><path d="M4 18h8"/><path d="M16.5 18H20"/><circle cx="14.2" cy="18" r="2.2"/>',
+  timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2 2"/><path d="M9.5 2.5h5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M5.2 18.8 7 17M17 7l1.8-1.8"/>',
+  moon:'<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/>',
+  dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.6" cy="8.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.3" fill="currentColor" stroke="none"/>',
+  left:'<path d="M15 18l-6-6 6-6"/>',
+  right:'<path d="M9 6l6 6-6 6"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6.5 9.5 17 4 11.5"/>',
+  plus:'<path d="M12 5.5v13M5.5 12h13"/>',
+  minus:'<path d="M5.5 12h13"/>',
+  flame:'<path d="M12 22a7 7 0 0 0 7-7c0-5-4-6-4-10 0 0-3 1-3 5 0-1-1-3-3-3 1 3-4 4-4 8a7 7 0 0 0 7 7Z"/>',
+  download:'<path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 20.5h16"/>',
+  upload:'<path d="M12 20.5v-11"/><path d="M7.5 13.5 12 9l4.5 4.5"/><path d="M4 3.5h16"/>',
+  trash:'<path d="M4 7h16"/><path d="M10 4h4"/><path d="m6.5 7 .9 13h9.2l.9-13"/>',
+  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  image:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.7" cy="9.7" r="1.6"/><path d="M21 15.5 16 10.5l-8.5 9"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 2.5V5M16 2.5V5M3.5 10h17"/>',
+  pencil:'<path d="M4 20h4L18.5 9.5l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  arrow:'<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+};
+const ic = (n, s=20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true">${ICONS[n]||''}</svg>`;
+
+/* ═══════════════════ estado ═══════════════════
+   DB guarda vários desafios; S aponta sempre para o ativo (ou null se não houver nenhum). */
+const iso   = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today = () => iso(new Date());
+
+const newChallenge = (name='Challenge 52', level='STANDARD', startDate='') => ({
+  id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  name, level, startDate, createdAt:today(), ord:Date.now(),
+  counts:{}, log:{}, notes:{}, badges:{}, timerUses:0, spins:0
+});
+const emptyDB = () => ({ v:2, active:'', theme:'', sound:true, keys:true, challenges:{} });
+
+/* ── Normalização ──
+   Todo dado que entra (localStorage, migração, importação) passa por aqui. Um desafio
+   sem `counts`, ou com contador em texto, derrubava o app na abertura (tela em branco)
+   ou mostrava NaN. Dado válido atravessa sem nenhuma alteração.
+   Declaradas com `function` para estarem disponíveis quando load() roda, logo abaixo. */
+function toCount(v){ const n=Math.floor(Number(v)); return Number.isFinite(n) && n>0 ? n : 0; }
+function plain(o){ return o && typeof o==='object' && !Array.isArray(o) ? o : {}; }
+function normChallenge(c, idFallback){
+  const base=newChallenge(); c=plain(c);
+  const counts={};
+  for(const [k,v] of Object.entries(plain(c.counts))){
+    const m=/^(\d+):(\d+)$/.exec(k); if(!m) continue;
+    const w=WEEKS[Number(m[1])-1];
+    if(!w || Number(m[2])>=w.ex.length) continue;        // semana ou exercício inexistente
+    const n=toCount(v); if(n) counts[k]=n;
+  }
+  const log={};
+  for(const [k,v] of Object.entries(plain(c.log))){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const n=toCount(v); if(n) log[k]=n;
+  }
+  const strings = o => Object.fromEntries(Object.entries(plain(o)).filter(([,v])=>typeof v==='string'));
+  return {
+    id:        typeof c.id==='string' && c.id ? c.id : (idFallback || base.id),
+    name:      typeof c.name==='string' && c.name.trim() ? c.name.trim().slice(0,60) : 'Challenge 52',
+    level:     LEVELS.some(l=>l.id===c.level) ? c.level : 'STANDARD',
+    startDate: /^\d{4}-\d{2}-\d{2}$/.test(c.startDate||'') ? c.startDate : '',
+    createdAt: typeof c.createdAt==='string' ? c.createdAt : base.createdAt,
+    ord:       Number.isFinite(c.ord) ? c.ord : 0,
+    counts, log, notes:strings(c.notes), badges:strings(c.badges),
+    timerUses: toCount(c.timerUses), spins: toCount(c.spins),
+  };
+}
+function normDB(raw){
+  const db=emptyDB(); raw=plain(raw);
+  db.theme = raw.theme==='dark'||raw.theme==='light' ? raw.theme : '';
+  db.sound = raw.sound!==false;
+  db.keys  = raw.keys!==false;
+  for(const [id,c] of Object.entries(plain(raw.challenges))){
+    if(!c || typeof c!=='object') continue;
+    const n=normChallenge(c,id); db.challenges[n.id]=n;
+  }
+  db.active = db.challenges[raw.active] ? raw.active : '';
+  return db;
+}
+
+let DB = load();
+let S  = null;
+syncS();
+if(DB.migrated){ delete DB.migrated; save(); }   // grava o formato novo já no primeiro carregamento
+
+function syncS(){ S = DB.challenges[DB.active] || null; }
+
+function load(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY));
+    if(raw && raw.v===2 && raw.challenges) return normDB(raw);
+  }catch(e){}
+  try{ // migra o formato antigo de desafio único
+    const old=JSON.parse(localStorage.getItem(OLDKEY));
+    if(old && old.counts && Object.keys(old.counts).length){
+      const c=normChallenge(Object.assign(newChallenge('Meu Challenge 52', old.level, old.startDate), old,
+        { name:'Meu Challenge 52' }));
+      const db=normDB({ active:c.id, theme:old.theme, challenges:{[c.id]:c} });
+      db.migrated=true;
+      return db;
+    }
+  }catch(e){}
+  return emptyDB();
+}
+/* Se o navegador recusar a gravação (cota cheia, armazenamento bloqueado), avisa uma vez.
+   Antes o erro era engolido e a pessoa achava que tinha salvado. */
+let avisouFalhaSalvar=false;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); avisouFalhaSalvar=false; return true; }
+  catch(e){
+    if(!avisouFalhaSalvar){
+      avisouFalhaSalvar=true;
+      setTimeout(()=>toast('Não foi possível salvar',
+        'O navegador recusou a gravação. Exporte seus dados em Ajustes para não perdê-los.','download'),0);
+    }
+    return false;
+  }
+}
+
+/* Mede outro desafio reaproveitando as funções que leem S, e SEMPRE restaura S —
+   mesmo se algo lançar erro no meio. */
+function withChallenge(c, fn){
+  const prev=S; S=c;
+  try{ return fn(); } finally{ S=prev; }
+}
+
+const challengeList = () => Object.values(DB.challenges)   // ordem de criação
+  .sort((a,b)=>(a.ord||0)-(b.ord||0) || (a.createdAt||'').localeCompare(b.createdAt||''));
+
+function createChallenge({name,level,startDate}){
+  const c=newChallenge((name||'Challenge 52').trim().slice(0,60), level, startDate);
+  DB.challenges[c.id]=c; DB.active=c.id; save(); syncS();
+  return c;
+}
+function activateChallenge(id){
+  if(!DB.challenges[id]) return;
+  DB.active=id; save(); syncS();
+  toast('Desafio ativo', DB.challenges[id].name);
+}
+function leaveChallenge(){                 // sai sem apagar: volta à tela inicial
+  const nome = S ? S.name : '';
+  DB.active=''; save(); syncS();
+  toast('Você saiu do desafio', nome+' continua salvo em Meus desafios.');
+}
+function deleteChallenge(id){
+  const c=DB.challenges[id]; if(!c) return;
+  delete DB.challenges[id];
+  if(DB.active===id) DB.active=Object.keys(DB.challenges)[0]||'';
+  save(); syncS();
+  toast('Desafio apagado', c.name);
+}
+
+/* ═══════════════════ derivados ═══════════════════ */
+const lvIdx  = () => Math.max(0, LEVELS.findIndex(l=>l.id===(S?S.level:'STANDARD')));
+const week   = n  => WEEKS.find(w=>w.n===Number(n));
+const target = (w,i) => w.ex[i].t[lvIdx()] || 1;
+const got    = (w,i) => (S ? S.counts[w.n+':'+i] : 0) || 0;
+
+function weekTotals(w){
+  let done=0, goal=0;
+  w.ex.forEach((_,i)=>{ done+=Math.min(got(w,i), target(w,i)); goal+=target(w,i); });
+  return { done, goal, pct: goal ? done/goal : 0 };
+}
+const weekRaw   = w => w.ex.reduce((a,_,i)=>a+got(w,i),0);   // inclui o que passou da meta
+const weekDone  = n => { const w=week(n); return w.ex.every((_,i)=>got(w,i)>=target(w,i)); };
+const monthDone = n => WEEKS.filter(w=>w.month===n).every(w=>weekDone(w.n));
+const doneWeeks = () => WEEKS.filter(w=>weekDone(w.n)).length;
+const total     = () => S ? Object.values(S.counts).reduce((a,b)=>a+b,0) : 0;
+const grandGoal = () => WEEKS.reduce((a,w)=>a+weekTotals(w).goal,0);
+const grandDone = () => WEEKS.reduce((a,w)=>a+weekTotals(w).done,0);
+const nowWeek   = () => (WEEKS.find(w=>!weekDone(w.n)) || WEEKS[51]).n;
+const monthPct  = n => { const ws=WEEKS.filter(w=>w.month===n);
+  const d=ws.reduce((a,x)=>a+weekTotals(x).done,0), t=ws.reduce((a,x)=>a+weekTotals(x).goal,0);
+  return t?d/t:0; };
+
+function xp(){
+  let v = 0;
+  WEEKS.forEach(w=>{
+    w.ex.forEach((_,i)=> v += Math.min(got(w,i),target(w,i)) / target(w,i) * 100 );
+    if (weekDone(w.n)) v += 200;
+  });
+  MONTHS.forEach(m=>{ if (monthDone(m.n)) v += 600; });
+  return Math.round(v);
+}
+const weekMaxXP = w => 100*w.ex.length + 200;
+function rankLadder(){
+  let acc=0; const out=[0];
+  MONTHS.forEach(m=>{
+    acc += WEEKS.filter(w=>w.month===m.n).reduce((a,w)=>a+weekMaxXP(w),0) + 600;
+    out.push(acc);
+  });
+  return out;
+}
+function rank(){
+  const L=rankLadder(), v=xp();
+  let i=0; while(i<L.length-1 && v>=L[i+1]) i++;
+  const from=L[i], to=L[Math.min(i+1,L.length-1)];
+  return { i, name:RANKS[i], next:RANKS[i+1]||null, from, to,
+           pct: to>from ? (v-from)/(to-from) : 1, xp:v, max:L[L.length-1] };
+}
+function streak(){
+  if(!S) return { cur:0, best:0 };
+  const days = Object.keys(S.log).filter(d=>S.log[d]>0).sort();
+  if(!days.length) return { cur:0, best:0 };
+  const set = new Set(days);
+  let best=0, run=0, prev=null;
+  days.forEach(d=>{
+    run = (prev && (Date.parse(d)-Date.parse(prev))===864e5) ? run+1 : 1;
+    best=Math.max(best,run); prev=d;
+  });
+  let cur=0, cursor=new Date();
+  if(!set.has(iso(cursor))) cursor.setDate(cursor.getDate()-1);
+  while(set.has(iso(cursor))){ cur++; cursor.setDate(cursor.getDate()-1); }
+  return { cur, best };
+}
+function weekDates(n){
+  if(!S || !S.startDate) return null;
+  const a = new Date(S.startDate+'T12:00:00'); a.setDate(a.getDate()+(n-1)*7);
+  const b = new Date(a); b.setDate(b.getDate()+6);
+  const f = d => d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+  return { a, b, label:f(a)+' – '+f(b), active: Date.now()>=a-0 && Date.now()<=b-0+864e5 };
+}
+
+/* ═══════════════════ mutações ═══════════════════ */
+function bump(wn, i, delta){
+  if(!S) return 0;                      // pode não haver desafio ativo (ex.: cronômetro em segundo plano)
+  const w = week(wn), k = wn+':'+i;
+  const before = S.counts[k] || 0;
+  const after  = Math.max(0, Math.min(before+delta, target(w,i)*3));
+  const real   = after - before;
+  if(!real) return 0;
+  const rankBefore = rank().i;
+  S.counts[k] = after;
+  const t = today();
+  S.log[t] = Math.max(0, (S.log[t]||0) + real);
+  if(!S.log[t]) delete S.log[t];
+  save(); checkBadges();
+  const rk = rank();
+  if(rk.i > rankBefore) setTimeout(()=>{          // depois do re-render da tela
+    confetti(innerWidth/2, innerHeight*0.28, 70);
+    chime('big');
+    toast('Nova patente: '+rk.name, 'Patente '+(rk.i+1)+' de '+RANKS.length+' · '+nf(rk.xp)+' XP', 'trophy');
+  }, 560);
+  return real;
+}
+function resetExercise(wn, i){          // zera só este exercício; histórico de dias e conquistas ficam intactos
+  delete S.counts[wn+':'+i];
+  save();
+}
+function checkBadges(silent){
+  if(!S) return;
+  const novas=[];
+  BADGES.forEach(b=>{ if(!S.badges[b.id] && b.f(S)){ S.badges[b.id]=today(); novas.push(b); } });
+  if(!novas.length) return;
+  save();
+  if(silent) return;
+  if(novas.length<=2) novas.forEach(b=>toast('Conquista desbloqueada', b.i+' '+b.n));
+  else toast(novas.length+' conquistas desbloqueadas', novas.map(b=>b.i+' '+b.n).join(' · '));
+  setTimeout(()=>{ confetti(innerWidth-120, innerHeight-120, 22); chime(); }, 120);
+}
+
+/* ═══════════════════ helpers UI ═══════════════════ */
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc  = v => Math.round(v*100);
+const nf  = v => v.toLocaleString('pt-BR');
+
+function ring(pctv, size=152, sw=12){
+  const r=(size-sw)/2, c=2*Math.PI*r;
+  // decorativo: o percentual sempre aparece como texto junto ao anel
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <circle class="bg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}"/>
+    <circle class="fg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}"
+      stroke-dasharray="${(c*pctv).toFixed(1)} ${c.toFixed(1)}"
+      transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;
+}
+/* Barra de progresso. Com `label` vira progressbar nomeada; sem label é decorativa
+   (o valor já está em texto ao lado) e sai da árvore de acessibilidade, para não
+   duplicar a mesma informação no leitor de tela. */
+const bar = (v, cls='', h='', label='') => {
+  const pct=pc(v);
+  const aria = label
+    ? `role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"
+       aria-valuetext="${esc(label)}" aria-label="${esc(label)}"`
+    : 'aria-hidden="true"';
+  return `<div class="track ${h}" ${aria}><div class="fill ${cls}" style="width:${pct}%"></div></div>`;
+};
+
+/* Notificação. Com `acao` ({label, onClick}) ganha um botão, como o "Desfazer" depois de
+   zerar. Fica mais tempo quando tem ação e pausa enquanto o ponteiro ou o foco estão nela
+   (WCAG 2.2.1), para ninguém perder o botão por estar lendo. Retorna o botão da ação. */
+function toast(kicker, txt, icon='trophy', acao=null){
+  const el=document.createElement('div');
+  el.className='toast';
+  el.innerHTML=`<span class="toast__ico">${ic(icon,20)}</span>
+    <span class="toast__txt"><b>${esc(kicker)}</b><span>${esc(txt)}</span></span>`;
+  let btn=null, fechado=false;
+  const fechar=()=>{
+    if(fechado) return; fechado=true; clearTimeout(tmr);
+    if(el.contains(document.activeElement)) $('#app').focus({preventScroll:true});
+    el.style.transition='.35s'; el.style.opacity=0; el.style.transform='translateX(20px)';
+    setTimeout(()=>el.remove(),350);
+  };
+  if(acao){
+    btn=document.createElement('button');
+    btn.className='toast__acao'; btn.textContent=acao.label;
+    btn.addEventListener('click',()=>{ fechar(); acao.onClick(); });
+    el.appendChild(btn);
+  }
+  $('#toasts').appendChild(el);
+  let resta = acao ? 7000 : 4400, t0=Date.now(), tmr=setTimeout(fechar, resta), pausado=false;
+  const pausa=()=>{ if(pausado) return; pausado=true; clearTimeout(tmr); resta-=Date.now()-t0; };
+  const segue=()=>{
+    if(fechado || !pausado) return;
+    if(el.matches(':hover') || el.contains(document.activeElement)) return;   // ainda em uso
+    pausado=false; t0=Date.now(); tmr=setTimeout(fechar, Math.max(1500,resta));
+  };
+  el.addEventListener('mouseenter',pausa); el.addEventListener('mouseleave',segue);
+  el.addEventListener('focusin',pausa);    el.addEventListener('focusout',segue);
+  return btn;
+}
+/* ═══════════════════ modais: foco e contexto ═══════════════════
+   `inert` no resto da página tira o fundo da ordem de tabulação — assim o
+   aria-modal="true" passa a ser verdade, sem precisar de trap manual. */
+const SHELL = () => [$('#app'), $('.topbar'), $('.foot'), $('#tabbar')].filter(Boolean);
+/* Pilha: um alerta pode abrir por cima de outra janela (ex.: apagar desafio a partir de
+   "Meus desafios"). Só o topo fica interativo; cada janela lembra quem a abriu. */
+const pilhaModais=[];
+const modalTopo = () => pilhaModais[pilhaModais.length-1] || null;
+
+function openModal(sel, focusSel){
+  const m=$(sel); if(!m || !m.hidden) return m;
+  m._volta=document.activeElement;
+  pilhaModais.forEach(x=>{ x.inert=true; });
+  pilhaModais.push(m);
+  m.hidden=false; m.inert=false;
+  SHELL().forEach(el=>{ el.inert=true; });
+  const alvo = (focusSel && $(focusSel, m))
+    || m.querySelector('input:not([type=hidden]),select,textarea')
+    || m.querySelector('button:not([data-close])')
+    || m.querySelector('[data-close]');
+  alvo && alvo.focus();
+  return m;
+}
+function closeModal(m){
+  m = typeof m==='string' ? $(m) : m;
+  if(!m || m.hidden) return;
+  m.hidden=true;
+  const i=pilhaModais.indexOf(m); if(i>=0) pilhaModais.splice(i,1);
+  const topo=modalTopo();
+  if(topo) topo.inert=false; else SHELL().forEach(el=>{ el.inert=false; });
+  const volta=m._volta; m._volta=null;
+  if(volta && volta.isConnected && volta.focus) volta.focus();
+  m.dispatchEvent(new Event('modal-closed'));
+}
+/* Troca uma janela por outra mantendo o gatilho original como retorno de foco. */
+function swapModal(deSel, paraSel, focusSel){
+  const de=$(deSel), volta=de && de._volta;
+  if(de){ de._volta=null; closeModal(de); }
+  openModal(paraSel, focusSel);
+  $(paraSel)._volta=volta;
+}
+
+/* Alerta no padrão do iOS. Resolve true/false. Em ação destrutiva, o foco inicial vai
+   para "Cancelar": Enter por reflexo não apaga nada. Esc e clique fora = cancelar. */
+function askSheet({title, message, confirm='OK', cancel='Cancelar', destructive=false}){
+  return new Promise(resolve=>{
+    const m=$('#alertModal'), ok=$('#alertOk'), no=$('#alertCancel');
+    $('#alertTitle').textContent=title;
+    $('#alertMsg').textContent=message;
+    ok.textContent=confirm; no.textContent=cancel;
+    ok.classList.toggle('alert__btn--destructive', destructive);
+    let feito=false;
+    const fim=v=>{
+      if(feito) return; feito=true;
+      m.removeEventListener('modal-closed', aoFechar);
+      ok.onclick=no.onclick=null;
+      closeModal(m); resolve(v);
+    };
+    const aoFechar=()=>fim(false);
+    ok.onclick=()=>fim(true); no.onclick=()=>fim(false);
+    m.addEventListener('modal-closed', aoFechar);
+    openModal('#alertModal', destructive ? '#alertCancel' : '#alertOk');
+  });
+}
+
+/* Gravação pendente do caderno (debounce de 400ms). route() e o fechamento da aba a
+   executam na hora, para nada digitado ficar só na tela. */
+let notesFlush=null;
+function flushNotes(){ if(notesFlush){ const f=notesFlush; notesFlush=null; f(); } }
+addEventListener('pagehide', flushNotes);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushNotes(); });
+
+/* anuncia uma mudança pontual para leitor de tela (o <main> não é live region) */
+function announce(txt){
+  const el=$('#srStatus'); if(!el||!txt) return;
+  el.textContent='';                       // força releitura mesmo se o texto repetir
+  setTimeout(()=>{ el.textContent=txt; }, 60);
+}
+
+/* ═══════════════════ motion / delight ═══════════════════ */
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Tokens definidos em styles.css (--fx-1…6). Se algum dia um deles sumir, o fallback
+   impede o confete de voltar a sair transparente sem ninguém perceber. */
+const FX_COLORS = ['--fx-1','--fx-2','--fx-3','--fx-4','--fx-5','--fx-6'];
+const FX_FALLBACK = '#007AFF';
+
+/* explosão de confete a partir de um ponto (ou do centro de um elemento) */
+function confetti(x, y, count=26){
+  if(reduceMotion()) return;
+  const host=$('#fx'), cs=getComputedStyle(document.documentElement);
+  for(let i=0;i<count;i++){
+    const p=document.createElement('i'), a=Math.random()*Math.PI*2, v=90+Math.random()*230;
+    p.className='confetti';
+    p.style.left=x+'px'; p.style.top=y+'px';
+    p.style.setProperty('--dx', Math.cos(a)*v+'px');
+    p.style.setProperty('--dy', (Math.sin(a)*v-150)+'px');
+    p.style.setProperty('--r', (Math.random()*720-360)+'deg');
+    p.style.setProperty('--d', (820+Math.random()*520)+'ms');
+    p.style.background=cs.getPropertyValue(FX_COLORS[i%FX_COLORS.length]).trim() || FX_FALLBACK;
+    if(i%3===0) p.style.borderRadius='50%';
+    if(i%5===0){ p.style.width='6px'; p.style.height='14px'; }
+    host.appendChild(p);
+    setTimeout(()=>p.remove(), 1500);
+  }
+}
+const confettiFrom = (el, count) => {
+  if(!el) return;
+  const r=el.getBoundingClientRect();
+  confetti(r.left+r.width/2, r.top+r.height/2, count);
+};
+
+/* rótulo flutuante tipo "+5" saindo de um elemento */
+function floatDelta(el, text, kind){
+  if(reduceMotion()||!el) return;
+  const r=el.getBoundingClientRect(), s=document.createElement('span');
+  s.className='fxdelta'+(kind?' fxdelta--'+kind:'');
+  s.textContent=text;
+  s.style.left=(r.left+r.width/2)+'px';
+  s.style.top=(r.top+r.height/2)+'px';
+  $('#fx').appendChild(s);
+  setTimeout(()=>s.remove(), 1000);
+}
+
+/* números que sobem até o valor final */
+function countUp(el, to, dur=750){
+  if(!el) return;
+  if(reduceMotion()||to<=0){ el.textContent=nf(to); return; }
+  const t0=performance.now();
+  const step=now=>{
+    const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=nf(Math.round(to*e));
+    if(p<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* anel de progresso desenhando do zero */
+function animateRing(host){
+  const c=$('.ring .fg',host||document); if(!c) return;
+  const target=c.getAttribute('stroke-dasharray');
+  if(reduceMotion()) return;
+  const total=target.split(' ')[1];
+  c.setAttribute('stroke-dasharray','0 '+total);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>c.setAttribute('stroke-dasharray',target)));
+}
+
+/* Um único AudioContext para o app inteiro. Antes cada som criava um novo e nunca o
+   fechava: num cronômetro em loop eram dezenas, e o navegador limita quantos coexistem. */
+let audioCtx=null;
+function audio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+/* som suave de conquista (respeita o interruptor em Ajustes) */
+function chime(kind='goal'){
+  if(DB.sound===false) return;
+  try{
+    const A=audio();
+    const notes = kind==='big' ? [523.25,659.25,783.99,1046.5] : [659.25,987.77];
+    notes.forEach((f,i)=>{
+      const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.09;
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.exponentialRampToValueAtTime(.09,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.42);
+      o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+.45);
+    });
+  }catch(e){}
+}
+
+function beep(times=3){
+  if(DB.sound===false) return;
+  try{
+    const A=audio();
+    for(let i=0;i<times;i++){
+      const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.22;
+      o.type='sine'; o.frequency.value=i===times-1?1180:880;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.2,t+.012);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.18);
+      o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+.2);
+    }
+  }catch(e){}
+}
+/* ═══════════════════ view · sem desafio (primeira vez) ═══════════════════ */
+function viewEmpty(){
+  const tot = LEVEL_TOTALS;
+  const antigos = challengeList().length;
+  return `<div class="stack">
+  <section class="card rv"><div class="card__body">
+    <img class="heroart" src="assets/hero-fundamentos.webp" width="1600" height="485"
+      alt="Ilustração: caderno de fundamentos, estudo de anatomia, as 52 semanas em círculo, as páginas
+           de prompt e um artista desenhando em tablet.">
+    <h1 class="h-2xl">Um ano de fundamentos</h1>
+    <p class="lede lede--full">52 semanas de exercício, 12 meses temáticos e 131 páginas de prompt do material
+      original. Você escolhe o nível de compromisso; o app cuida das metas, do progresso e das conquistas.</p>
+    <div class="stats" style="margin-top:26px">
+      <div class="stat"><b>52</b><span>Semanas</span></div>
+      <div class="stat"><b>12</b><span>Meses temáticos</span></div>
+      <div class="stat"><b>131</b><span>Páginas de prompt</span></div>
+      <div class="stat"><b>4</b><span>Níveis, de ${nf(tot[3])} a ${nf(tot[0])} desenhos</span></div>
+    </div>
+    <div class="actions" style="margin-top:26px">
+      ${antigos?`<button class="btn btn--neutral btn--lg" id="emptyOpen">${ic('layers')} Meus desafios</button>`:''}
+      <button class="btn btn--lg" id="startBtn">${ic('plus')} Começar o desafio</button>
+    </div>
+  </div></section>
+
+  <div class="grid-half">
+    <section class="card rv" style="--i:1"><div class="card__body">
+      <span class="avatar avatar--md">${ic('target')}</span>
+      <h2 class="h-xs" style="margin:12px 0 6px">Como funciona</h2>
+      <p class="m-0 t-sm caption">Cada semana traz exercícios com meta de volume. Você registra
+        o que desenhou, consulta as páginas de prompt originais e anota o que observou. O progresso fica
+        salvo neste navegador.</p>
+    </div></section>
+    <section class="card rv" style="--i:2"><div class="card__body">
+      <span class="avatar avatar--md avatar--accent">${ic('layers')}</span>
+      <h2 class="h-xs" style="margin:12px 0 6px">Vários desafios</h2>
+      <p class="m-0 t-sm caption">Você pode manter mais de um desafio aberto ao mesmo tempo —
+        um em Standard e outro em Light, por exemplo — e alternar entre eles quando quiser.</p>
+    </div></section>
+  </div>
+  </div>`;
+}
+function bindEmpty(){
+  const b=$('#startBtn'); b && b.addEventListener('click',openOnboard);
+  const o=$('#emptyOpen'); o && o.addEventListener('click',openChallenges);
+}
+
+/* ═══════════════════ onboarding ═══════════════════ */
+let ob={step:1,name:'',level:'STANDARD',startDate:''};
+const OB_TITLES=['Dê um nome ao desafio','Escolha o nível de compromisso','Quando você começa?'];
+
+function openOnboard(){
+  ob={step:1, name:'Challenge 52'+(challengeList().length?' #'+(challengeList().length+1):''),
+      level:'STANDARD', startDate:today()};
+  paintOnboard();
+  // vindo de "Meus desafios": troca a janela e mantém o gatilho original como retorno de foco
+  if(!$('#challengesModal').hidden) swapModal('#challengesModal','#onboardModal','#obName');
+  else openModal('#onboardModal','#obName');
+}
+function paintOnboard(dir){
+  const tot = LEVEL_TOTALS;
+  $('#obStep').textContent='Passo '+ob.step+' de 3';
+  $('#obTitle').textContent=OB_TITLES[ob.step-1];
+  $('#obBar').style.width=(ob.step/3*100)+'%';
+  $('#obBack').style.visibility = ob.step===1 ? 'hidden' : 'visible';
+  $('#obNext').textContent = ob.step===3 ? 'Começar o desafio' : 'Continuar';
+  const body=$('#obBody');
+  if(dir && !reduceMotion()){
+    body.classList.remove('ob-in','ob-back'); void body.offsetWidth;
+    body.classList.add(dir==='back'?'ob-back':'ob-in');
+  }
+
+  if(ob.step===1){
+    body.innerHTML=`<div class="field">
+      <label for="obName">Nome do desafio</label>
+      <input class="input" id="obName" maxlength="60" value="${esc(ob.name)}" placeholder="Challenge 52">
+      <span class="hint">Serve para você diferenciar desafios — “Challenge 52 digital”, “segunda volta”, etc.</span>
+    </div>`;
+    const i=$('#obName');
+    i.addEventListener('input',()=>{ ob.name=i.value; });
+    i.addEventListener('keydown',e=>{ if(e.key==='Enter') $('#obNext').click(); });
+    setTimeout(()=>{ i.focus(); i.select(); },60);
+  }
+
+  if(ob.step===2){
+    body.innerHTML=`<div class="oblevels" role="radiogroup" aria-label="Nível de compromisso">
+      ${LEVELS.map((l,i)=>`<button class="lvl ${ob.level===l.id?'lvl--on':''}" data-oblvl="${l.id}"
+        role="radio" aria-checked="${ob.level===l.id}">
+        <div class="between"><strong class="h-xs">${l.label}</strong><span class="lvl__dot"></span></div>
+        <div class="gap-6 row">
+          <span class="pill pill--neutral">${nf(tot[i])} desenhos</span>
+          <span class="pill pill--neutral">~${Math.ceil(tot[i]/364)}/dia</span>
+        </div>
+        <p class="m-0 t-sm caption">${esc(l.desc)}</p></button>`).join('')}
+    </div>
+    <p class="t-sm caption" style="margin:14px 0 0">Pode trocar depois em Ajustes — as metas se recalculam
+      e o que você já registrou é preservado.</p>`;
+    $$('[data-oblvl]',body).forEach(b=>b.addEventListener('click',()=>{ ob.level=b.dataset.oblvl; paintOnboard(); }));
+  }
+
+  if(ob.step===3){
+    const i=LEVELS.findIndex(l=>l.id===ob.level);
+    body.innerHTML=`<div class="field" style="margin-bottom:18px">
+      <label for="obDate">Data de início da semana 1</label>
+      <input class="input" type="date" id="obDate" value="${esc(ob.startDate)}">
+      <span class="hint">Opcional. Com data, cada semana mostra seu intervalo e o painel calcula a meta diária.</span>
+    </div>
+    <div class="obsum">
+      <div><span>Nome</span><span>${esc(ob.name||'Challenge 52')}</span></div>
+      <div><span>Nível</span><span>${LEVELS[i].label}</span></div>
+      <div><span>Volume total</span><span>${nf(tot[i])} desenhos · ~${Math.ceil(tot[i]/364)}/dia</span></div>
+      <div><span>Duração</span><span>52 semanas · 12 meses</span></div>
+    </div>`;
+    const d=$('#obDate'); d.addEventListener('change',()=>{ ob.startDate=d.value; });
+  }
+}
+function obNext(){
+  if(ob.step<3){ ob.step++; paintOnboard('fwd'); return; }
+  const c=createChallenge(ob);
+  closeModal('#onboardModal');
+  buildChrome(); applyTheme();
+  location.hash='#/painel'; route();
+  confetti(innerWidth/2, innerHeight*0.3, 54);
+  chime('big');
+  toast('Desafio criado', c.name+' · nível '+LEVELS[lvIdx()].label, 'layers');
+}
+
+/* ═══════════════════ meus desafios ═══════════════════ */
+function openChallenges(){ paintChallenges($('#chList')); openModal('#challengesModal'); }
+
+/* Apagar desafio: um só lugar (antes o mesmo código, com o mesmo confirm, existia em dois). */
+async function apagarDesafio(id){
+  const c=DB.challenges[id]; if(!c) return false;
+  const n=Object.values(c.counts).reduce((a,x)=>a+x,0);
+  const ok=await askSheet({
+    title:`Apagar “${c.name}”?`,
+    message:`${nf(n)} desenho${n===1?'':'s'} registrado${n===1?'':'s'}, anotações e conquistas deste desafio `+
+            `serão apagados. Os outros desafios não são afetados.`,
+    confirm:'Apagar', destructive:true });
+  if(!ok) return false;
+  deleteChallenge(id);
+  return true;
+}
+
+/* Desenha a lista de desafios em `el` — a janela "Meus desafios" ou a página Ajustes — e liga
+   as ações ali mesmo. Antes Ajustes desenhava na janela escondida e copiava o HTML de lá. */
+function paintChallenges(el){
+  const naJanela = el.id==='chList';
+  const list=challengeList();
+  if(!list.length){
+    el.innerHTML=`<p class="m-0 t-sm caption">Nenhum desafio ainda. Crie o primeiro abaixo.</p>`;
+    return;
+  }
+  el.innerHTML=`<div class="chlist">${list.map(c=>{
+    const {d,g,wn,dw}=withChallenge(c, ()=>({ d:grandDone(), g:grandGoal(), wn:nowWeek(), dw:doneWeeks() }));
+    const on=c.id===DB.active, p=g?d/g:0;
+    return `<div class="chrow ${on?'chrow--on':''}">
+      <span class="chrow__ring">${ring(p,42,5)}<span>${pc(p)}%</span></span>
+      <div class="chrow__i">
+        <b>${esc(c.name)}</b>
+        <div class="chrow__meta">
+          ${on?'<span class="pill pill--primary">Ativo</span>':''}
+          <span class="pill pill--neutral">${LEVELS[Math.max(0,LEVELS.findIndex(l=>l.id===c.level))].label}</span>
+          <span class="pill pill--neutral">semana ${wn} · ${dw}/52 fechadas</span>
+        </div>
+      </div>
+      <div class="gap-6 actions">
+        ${on?`<button class="btn btn--neutral btn--sm" data-leave="1" aria-label="Sair de ${esc(c.name)}">Sair</button>`
+            :`<button class="btn btn--secondary btn--sm" data-act="${c.id}" aria-label="Ativar ${esc(c.name)}">Ativar</button>`}
+        <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-del="${c.id}"
+          title="Apagar desafio" aria-label="Apagar ${esc(c.name)}">${ic('trash',16)}</button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+
+  // na janela: fecha e volta ao painel. Em Ajustes: ativar fica na página; sair vai ao painel.
+  $$('[data-act]',el).forEach(b=>b.addEventListener('click',()=>{
+    activateChallenge(b.dataset.act);
+    if(naJanela){ closeModal('#challengesModal'); location.hash='#/painel'; }
+    buildChrome(); route();
+  }));
+  $$('[data-leave]',el).forEach(b=>b.addEventListener('click',()=>{
+    leaveChallenge();
+    if(naJanela) closeModal('#challengesModal');
+    buildChrome(); location.hash='#/painel'; route();
+  }));
+  $$('[data-del]',el).forEach(b=>b.addEventListener('click',async()=>{
+    if(!await apagarDesafio(b.dataset.del)) return;
+    buildChrome(); route();
+    if(!naJanela) return;                       // em Ajustes, route() já redesenhou a lista
+    if(!S) closeModal('#challengesModal');
+    else { paintChallenges(el); $('button',el)?.focus(); }   // foco não fica órfão na linha apagada
+  }));
+}
+
+/* ═══════════════════ view · painel ═══════════════════ */
+function viewPainel(){
+  const g={done:grandDone(), goal:grandGoal()}, p=g.goal?g.done/g.goal:0;
+  const rk=rank(), st=streak(), wn=nowWeek(), w=week(wn), wt=weekTotals(w), m=MONTHS[w.month-1];
+  const dates=weekDates(wn), restante=wt.goal-wt.done;
+  const diasRest = dates && dates.active ? Math.max(1, Math.ceil((dates.b-Date.now())/864e5)+1) : 7;
+  const perDay = Math.max(1, Math.ceil(restante/diasRest));
+  const concluido = doneWeeks()===52;
+
+  /* Título = onde você está (era o slogan fixo "Um ano de fundamentos" a cada visita).
+     Patente saiu daqui: tem card próprio logo abaixo. Com as 52 semanas feitas, o hero
+     vira o encerramento em vez de "Continuar semana 52". */
+  const heroTexto = concluido
+    ? `<h1 class="h-2xl hero__title">Challenge 52 concluído</h1>
+       <p class="lede">${nf(total())} desenhos em 52 semanas. Patente final: ${esc(rk.name)}.</p>
+       <div class="actions" style="margin-top:22px">
+         <button class="btn btn--neutral btn--lg" id="heroNovo">${ic('plus')} Começar outro desafio</button>
+         <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} Ver conquistas</a>
+       </div>`
+    : `<h1 class="h-2xl hero__title">Semana ${wn} de 52</h1>
+       <p class="lede">Mês ${m.n} · ${esc(m.title)}</p>
+       <div class="actions" style="margin-top:22px">
+         <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} Ver mapa</a>
+         <a class="btn btn--lg" href="#/semana/${wn}">Continuar semana ${wn} ${ic('arrow')}</a>
+       </div>`;
+
+  return `<div class="stack">
+
+  <section class="card rv">
+    <div class="card__body hero">
+      <div>
+        <div class="gap-6 row">
+          <button class="pill pill--action" id="heroChallenge"
+            aria-label="Desafio ${esc(S.name)}. Trocar de desafio ou sair">
+            ${ic('layers',14)} ${esc(S.name)} ${ic('down',12)}</button>
+          <span class="pill pill--neutral">${ic('target',14)} Nível ${LEVELS[lvIdx()].label}</span>
+        </div>
+        ${heroTexto}
+      </div>
+      <div class="ringwrap">${ring(p)}
+        <div><b class="h-md ring__pct">${pc(p)}%</b>
+          <span class="t-xs caption">do desafio</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats rv" style="--i:1">
+    <div class="stat"><b><span data-up="${doneWeeks()}">0</span><small>/52</small></b><span>Semanas fechadas</span></div>
+    <div class="stat"><b data-up="${total()}">0</b><span>Desenhos registrados</span></div>
+    <div class="stat ${st.cur>0?'stat--hl':''}"><b data-up="${st.cur}">0</b><span>Dias em sequência</span></div>
+    <div class="stat"><b data-up="${st.best}">0</b><span>Melhor sequência</span></div>
+    <div class="stat"><b data-up="${rk.xp}">0</b><span>XP acumulado</span></div>
+  </section>
+
+  <section class="card rv" style="--i:2"><div class="card__body">
+    <div class="between" style="margin-bottom:10px">
+      <div class="row" style="gap:8px">
+        <span class="pill pill--neutral">Patente ${rk.i+1}/${RANKS.length}</span>
+        <strong class="h-xs">${esc(rk.name)}</strong>
+      </div>
+      <span class="t-sm caption">${rk.next
+        ? `Próxima: <strong class="txt-label">${esc(rk.next)}</strong> — faltam ${nf(rk.to-rk.xp)} XP`
+        : 'Patente máxima alcançada'}</span>
+    </div>
+    <div class="track track--lg" role="progressbar" aria-valuenow="${pc(rk.pct)}"
+      aria-valuemin="0" aria-valuemax="100" aria-label="Progresso até a próxima patente"
+      aria-valuetext="${pc(rk.pct)}% da patente ${esc(rk.name)}${rk.next?', próxima: '+esc(rk.next):''}">
+      <div class="fill rankbar-shine" style="width:${pc(rk.pct)}%"></div></div>
+  </div></section>
+
+  <div class="grid-2">
+    <section class="card rv" style="--i:3">
+      <div class="card__head between">
+        <h2 class="m-0 eyebrow">Continuar de onde parou</h2>
+        ${dates?`<span class="pill pill--neutral">${ic('calendar',14)} ${esc(dates.label)}</span>`:''}
+      </div>
+      <div class="card__body">
+        <div class="row" style="gap:14px;align-items:flex-start">
+          <span class="avatar avatar--xl avatar--sq">${String(wn).padStart(2,'0')}</span>
+          <div style="flex:1;min-width:0">
+            <h2 class="h-sm">${esc(w.title)}</h2>
+          </div>
+        </div>
+        <div class="stack" style="gap:12px;margin-top:20px">
+          ${w.ex.map((e,i)=>{const t=target(w,i),c=Math.min(got(w,i),t);return `
+            <div>
+              <div class="between" style="margin-bottom:5px">
+                <span class="t-sm">${esc(e.name)}</span>
+                <span class="t-sm caption num">${c}/${t}</span>
+              </div>${bar(c/t, c>=t?'fill--success':'')}
+            </div>`;}).join('')}
+        </div>
+      </div>
+      <div class="card__foot between">
+        <span class="t-sm">${restante>0
+          ? `Faltam <strong>${restante}</strong> desenhos · cerca de <strong>${perDay}/dia</strong>`
+          : 'Semana completa. Bom trabalho.'}</span>
+        <a class="btn btn--sm" href="#/semana/${wn}">Abrir semana ${ic('arrow',16)}</a>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card rv" style="--i:4">
+        <div class="card__head between">
+          <h2 class="m-0 eyebrow">Últimos 6 meses</h2>
+          ${st.cur>0?`<span class="pill pill--warning"><span class="flicker">${ic('flame',14)}</span> ${st.cur} dia${st.cur>1?'s':''}</span>`:''}
+        </div>
+        <div class="card__body">
+          ${heatmap()}
+          <div class="between" style="margin-top:12px">
+            <span class="t-xs caption">Cada quadrado é um dia</span>
+            <span class="heatkey" aria-hidden="true">menos
+              <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
+            mais</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card--accent rv" style="--i:5"><div class="card__body">
+        <div class="gap-10 row">
+          <span class="avatar avatar--md avatar--accent">${ic('dice')}</span>
+          <div><h2 class="h-xs">Roleta de aquecimento</h2>
+            <p class="m-0 t-xs caption">Uma missão curta entre os exercícios em aberto</p></div>
+        </div>
+        <p class="h-xs roleta__out" id="roletaOut">Gire para receber uma missão.</p>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn btn--secondary btn--sm" id="roletaBtn">${ic('dice',16)} Girar</button>
+        </div>
+      </div></section>
+    </div>
+  </div>
+
+  <section class="rv" style="--i:6">
+    <div class="between" style="margin-bottom:14px">
+      <div><p class="eyebrow">A jornada</p><h2 class="h-sm">12 meses temáticos</h2></div>
+      <a class="btn btn--ghost btn--sm" href="#/mapa">Ver todas as semanas ${ic('arrow',16)}</a>
+    </div>
+    <div class="cardgrid">
+      ${MONTHS.map(mm=>{
+        const p2=monthPct(mm.n), done=monthDone(mm.n);
+        return `<a class="wk ${done?'wk--done':''}" href="#/mapa" data-jump="m${mm.n}">
+          <div class="wk__top">
+            <span class="avatar avatar--sm ${done?'avatar--success':''}">${String(mm.n).padStart(2,'0')}</span>
+            ${done?`<span class="pill pill--success">${ic('check',14)}</span>`:`<span class="t-xs caption num">${pc(p2)}%</span>`}
+          </div>
+          <div class="wk__t">${esc(mm.title)}</div>
+          ${bar(p2, done?'fill--success':'', 'track--sm')}
+          <div class="wk__foot"><span>Semanas ${mm.first}–${mm.last}</span></div></a>`;
+      }).join('')}
+    </div>
+  </section>
+  </div>`;
+}
+
+function heatmap(){
+  const cells=[], end=new Date(); end.setHours(12,0,0,0);
+  const start=new Date(end); start.setDate(start.getDate()-181);
+  start.setDate(start.getDate()-start.getDay());
+  let dias=0, desenhos=0, melhorDia={v:0,k:''};
+  for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+    const k=iso(d), v=S.log[k]||0;
+    const l=v===0?0:v<5?1:v<15?2:v<35?3:4;
+    const label=new Date(k+'T12:00:00').toLocaleDateString('pt-BR');
+    if(v>0){ dias++; desenhos+=v; if(v>melhorDia.v) melhorDia={v,k:label}; }
+    cells.push(`<i data-l="${l}" class="${k===today()?'today':''}" style="--c:${cells.length}"
+      title="${label} — ${v} desenho(s)" aria-hidden="true"></i>`);
+  }
+  // 188 células coloridas não dizem nada a quem não vê: o resumo é a alternativa textual
+  const st=streak();
+  const resumo = dias
+    ? `Atividade dos últimos 6 meses: ${dias} dia${dias>1?'s':''} com registro, `+
+      `${nf(desenhos)} desenhos no total, melhor dia ${melhorDia.k} com ${melhorDia.v}. `+
+      `Sequência atual de ${st.cur} dia${st.cur===1?'':'s'}, melhor de ${st.best}.`
+    : 'Atividade dos últimos 6 meses: nenhum registro ainda.';
+  return `<div class="heat" role="img" aria-label="${esc(resumo)}">${cells.join('')}</div>`;
+}
+
+/* ═══════════════════ view · mapa ═══════════════════ */
+function viewMapa(){
+  return `<div class="stack">
+  <header class="pagehead rv">
+    <p class="eyebrow">Mapa do desafio</p>
+    <h1 class="h-xl">52 semanas, 12 territórios</h1>
+    <p class="lede lede--full">${doneWeeks()} de 52 semanas concluídas. Clique em qualquer semana para abrir o material.</p>
+    <div class="segmented" id="filters" style="margin-top:18px" role="radiogroup" aria-label="Filtrar semanas">
+      <button data-f="all" role="radio" aria-checked="true">Todas</button>
+      <button data-f="open" role="radio" aria-checked="false">Em aberto</button>
+      <button data-f="done" role="radio" aria-checked="false">Concluídas</button>
+    </div>
+  </header>
+
+  ${MONTHS.map((m,mi)=>{
+    const ws=WEEKS.filter(w=>w.month===m.n), p=monthPct(m.n), done=monthDone(m.n);
+    return `<section class="monthsec rv" id="m${m.n}" style="--i:${1+mi*0.3}">
+      <div class="monthsec__head">
+        <div class="between">
+          <div class="row" style="gap:12px">
+            <span class="avatar avatar--lg avatar--sq ${done?'avatar--success':''}">${String(m.n).padStart(2,'0')}</span>
+            <div>
+              <h2 class="h-sm">${esc(m.title)}</h2>
+              <p class="m-0 t-sm caption">${esc(m.en)} · semanas ${m.first}–${m.last}</p>
+            </div>
+          </div>
+          <div class="gap-10 row">
+            ${done?`<span class="pill pill--success">${ic('check',14)} Mês completo</span>`
+                  :`<span class="pill pill--primary">${pc(p)}%</span>`}
+            <div style="width:120px">${bar(p, done?'fill--success':'', 'track--sm')}</div>
+          </div>
+        </div>
+        <p class="t-sm caption" style="margin:12px 0 0">${esc(m.desc)}</p>
+      </div>
+      <div>
+        <div class="cardgrid">
+        ${ws.map(w=>{
+          const wt=weekTotals(w), done2=weekDone(w.n), now=w.n===nowWeek();
+          return `<a class="wk ${done2?'wk--done':''} ${now&&!done2?'wk--now':''}" href="#/semana/${w.n}"
+            data-state="${done2?'done':'open'}" title="${esc(w.title)}">
+            <div class="wk__top">
+              <span class="avatar avatar--sm ${done2?'avatar--success':''}">${String(w.n).padStart(2,'0')}</span>
+              ${now&&!done2?'<span class="pill pill--primary">Agora</span>':''}
+            </div>
+            <div class="wk__t">${esc(w.title)}</div>
+            ${bar(wt.pct, done2?'fill--success':'', 'track--sm')}
+            <div class="wk__foot">
+              <span class="num">${wt.done}/${wt.goal}</span>
+              ${done2?`<span class="txt-green">${ic('check',16)}</span>`:`<span class="num">${pc(wt.pct)}%</span>`}
+            </div></a>`;
+        }).join('')}
+        </div>
+      </div>
+    </section>`;
+  }).join('')}
+  </div>`;
+}
+
+/* ═══════════════════ view · semana ═══════════════════ */
+function viewSemana(n){
+  const w=week(n); if(!w) return '<h1 class="h-lg">Semana não encontrada</h1>';
+  const m=MONTHS[w.month-1], wt=weekTotals(w), done=weekDone(w.n), dates=weekDates(w.n);
+  const prev=w.n>1?w.n-1:null, next=w.n<52?w.n+1:null;
+  const gesture=[19,20,21,22,29].includes(w.n);
+  const tempoGesto=GESTURE_SECS[w.n];
+
+  return `<div class="stack">
+
+  <div class="between rv">
+    <div class="gap-6 row">
+      <span class="pill pill--accent">Mês ${m.n} · ${esc(m.title)}</span>
+      ${dates?`<span class="pill pill--neutral">${ic('calendar',14)} ${esc(dates.label)}</span>`:''}
+    </div>
+    <div class="gap-6 actions">
+      <a class="btn btn--ghost btn--sm" href="#/mapa">${ic('map',16)} Mapa</a>
+      <span class="t-sm caption num" style="margin:0 4px">${w.n} / 52</span>
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${prev||1}"
+         ${prev?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="Semana anterior">${ic('left',16)}</a>
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${next||52}"
+         ${next?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="Próxima semana">${ic('right',16)}</a>
+    </div>
+  </div>
+
+  <section class="card rv" style="--i:1">
+    <div class="card__body">
+      <div class="row" style="gap:16px;align-items:flex-start">
+        <span class="avatar avatar--xl avatar--sq ${done?'avatar--success':''}"
+          style="font-size:24px">${String(w.n).padStart(2,'0')}</span>
+        <div style="flex:1;min-width:0">
+          <div class="row" style="gap:8px;margin-bottom:6px">
+            <p class="m-0 eyebrow">Semana ${w.n}</p>
+            ${done?`<span class="pill pill--success">${ic('check',14)} Concluída</span>`:''}
+            ${gesture?`<button class="pill pill--action" id="gestureTimer"
+              aria-label="Abrir o cronômetro${tempoGesto?' de '+fmtSecs(tempoGesto):''} para ${esc(w.ex[0].name)}">
+              ${ic('timer',14)} Cronômetro${tempoGesto?' · '+fmtSecs(tempoGesto):''}</button>`:''}
+          </div>
+          <h1 class="h-lg">${esc(w.title)}</h1>
+        </div>
+      </div>
+      <p class="t-lg" style="margin:20px 0 0">${esc(w.desc)}</p>
+    </div>
+    <div class="card__foot between">
+      <span class="t-sm">Progresso da semana no nível <strong>${LEVELS[lvIdx()].label}</strong></span>
+      <div class="row" style="gap:12px;flex:1;justify-content:flex-end;max-width:340px">
+        <div style="flex:1;min-width:120px">${bar(wt.pct, done?'fill--success':'')}</div>
+        <span class="t-sm num" style="font-weight:600">${wt.done}/${wt.goal}</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="between rv" style="--i:2;margin-bottom:12px">
+      <h2 class="m-0 eyebrow">Metas de volume</h2>
+      <div class="actions">
+        <button class="btn btn--alert btn--sm" id="resetWeek" ${weekRaw(w)?'':'disabled'}
+          title="Apaga os contadores desta semana. O histórico de dias e as conquistas não mudam.">
+          ${ic('trash',16)} Zerar semana ${w.n}</button>
+      </div>
+    </div>
+    <div class="stack" style="gap:12px">
+    ${w.ex.map((e,i)=>{
+      const t=target(w,i), c=got(w,i), full=c>=t;
+      return `<article class="ex ${full?'ex--full':''} rv" data-ex="${i}" style="--i:${3+i}">
+        <div class="between" style="align-items:flex-start">
+          <div style="min-width:0">
+            <h3 class="h-xs">${esc(e.name)}</h3>
+            <p class="t-sm caption" style="margin:2px 0 0">${esc(e.en)}</p>
+          </div>
+          <div class="row" style="gap:10px;align-items:center;flex-shrink:0">
+            <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-resetex="1" ${c?'':'disabled'}
+              title="Zerar ${esc(e.name)}" aria-label="Zerar ${esc(e.name)}">${ic('trash',16)}</button>
+            <span class="ex__count"><button class="ex__num" data-num data-edit
+              aria-label="${esc(e.name)}: ${c} de ${t}. Editar quantidade"
+              title="Toque para digitar a quantidade">${c}</button><small>/${t}</small></span>
+          </div>
+        </div>
+        <div style="margin:16px 0 14px">${bar(Math.min(c/t,1), full?'fill--success':'', 'track--lg')}</div>
+        <div class="between">
+          <span class="t-sm caption" data-hint>${full
+            ? (c>t ? `Meta batida · +${c-t} extra` : 'Meta batida')
+            : `Faltam ${t-c}`}</span>
+          <div class="gap-10 actions">
+            <div class="joined" role="group" aria-label="Registrar desenhos de ${esc(e.name)}">
+              <button class="btn btn--sm btn--icon" data-d="-1"
+                aria-label="Remover 1 de ${esc(e.name)}">${ic('minus',17)}</button>
+              <button class="btn btn--sm" data-d="1" aria-label="Adicionar 1 a ${esc(e.name)}">+1</button>
+              <button class="btn btn--sm" data-d="5" aria-label="Adicionar 5 a ${esc(e.name)}">+5</button>
+              <button class="btn btn--sm" data-d="10" aria-label="Adicionar 10 a ${esc(e.name)}">+10</button>
+            </div>
+            ${full?'':`<button class="btn btn--success btn--sm" data-goal="1"
+              aria-label="Completar a meta de ${esc(e.name)}">${ic('check',16)} Completar</button>`}
+          </div>
+        </div>
+      </article>`;
+    }).join('')}
+    </div>
+  </section>
+
+  <section class="card rv"><div class="card__head between">
+      <div class="gap-10 row">
+        <span class="avatar avatar--md avatar--neutral">${ic('image')}</span>
+        <div><h2 class="h-xs">Material de estudo</h2>
+          <p class="m-0 t-xs caption">Páginas originais de prompt e exemplos, em inglês</p></div>
+      </div>
+      <span class="pill pill--neutral">${w.imgs.length} páginas</span>
+    </div>
+    <div class="card__body"><div class="prompts">
+      ${w.imgs.map((f,i)=>`<figure class="m-0 prompt" data-img="${i}" role="button" tabindex="0"
+        aria-label="Abrir página ${i+1}">
+        <img src="prompts/thumbs/${f}"
+          srcset="prompts/thumbs/${f} 320w, prompts/thumbs640/${f} 640w, prompts/${f} 1188w"
+          sizes="(max-width:400px) 90vw, (max-width:833px) 45vw, 200px"
+          width="320" height="388" decoding="async" loading="lazy"
+          alt="Página de prompt ${i+1} da semana ${w.n}">
+        <figcaption>Página ${i+1} de ${w.imgs.length}</figcaption></figure>`).join('')}
+    </div></div>
+  </section>
+
+  <section class="card rv"><div class="card__body">
+    <div class="field">
+      <div class="between">
+        <h2 class="m-0 h-xs"><label for="notes" class="row"
+          style="gap:8px;font:inherit;font-weight:600">${ic('pencil',18)} Caderno da semana</label></h2>
+        <span class="t-xs caption" id="notesSaved"></span>
+      </div>
+      <textarea class="textarea" id="notes"
+        placeholder="O que funcionou, o que travou, o que repetir na próxima vez…">${esc(S.notes[w.n]||'')}</textarea>
+      <span class="hint">Salvo automaticamente neste navegador.</span>
+    </div>
+  </div></section>
+
+  <nav class="actions rv">
+    ${prev?`<a class="btn btn--neutral" href="#/semana/${prev}">${ic('left',18)} Semana ${prev}</a>`:''}
+    ${next?`<a class="btn btn--neutral" href="#/semana/${next}">Semana ${next} ${ic('right',18)}</a>`:''}
+  </nav>
+  </div>`;
+}
+
+/* ═══════════════════ view · conquistas ═══════════════════ */
+function viewConquistas(){
+  const unlocked=BADGES.filter(b=>S.badges[b.id]).length, st=streak(), rk=rank();
+  return `<div class="stack">
+  <header class="pagehead rv">
+    <p class="eyebrow">Conquistas</p>
+    <h1 class="h-xl">${unlocked} de ${BADGES.length} desbloqueadas</h1>
+    <p class="lede lede--full">Marcos de volume, constância e progressão pelo desafio.</p>
+  </header>
+
+  <section class="stats rv" style="--i:1">
+    <div class="stat stat--hl"><b data-up="${rk.xp}">0</b><span>XP total</span></div>
+    <div class="stat"><b class="h-xs" style="font-weight:600">${esc(rk.name)}</b><span>Patente ${rk.i+1}/${RANKS.length}</span></div>
+    <div class="stat"><b data-up="${st.best}">0</b><span>Melhor sequência</span></div>
+    <div class="stat"><b data-up="${S.timerUses||0}">0</b><span>Usos do cronômetro</span></div>
+    <div class="stat"><b data-up="${S.spins||0}">0</b><span>Giros da roleta</span></div>
+  </section>
+
+  <div class="badges">
+    ${BADGES.map((b,i)=>{const got2=S.badges[b.id];
+      return `<article class="badge ${got2?'badge--got':'badge--locked'} rv" style="--i:${2+i*0.2}">
+        <span class="badge__ico">${b.i}</span>
+        <div style="min-width:0"><b>${esc(b.n)}</b><p>${esc(b.d)}</p>
+          ${got2?`<p class="t-xs badge__quando">
+            Obtida em ${new Date(got2+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}</div>
+      </article>`;}).join('')}
+  </div>
+
+  <section class="rv">
+    <div class="between" style="margin-bottom:12px">
+      <div><p class="eyebrow">Detalhe</p><h2 class="h-sm">Progresso semana a semana</h2></div>
+      <span class="pill pill--neutral">Nível ${LEVELS[lvIdx()].label}</span>
+    </div>
+    <div class="tblwrap" role="region" aria-label="Progresso semana a semana" tabindex="0"><table class="tbl">
+      <thead><tr><th style="width:44px">#</th><th>Semana</th><th class="col-ex">Exercícios</th>
+        <th class="r">Feito</th><th class="r">Meta</th><th class="r" style="width:120px">Progresso</th></tr></thead>
+      <tbody>
+      ${WEEKS.map(w=>{const wt=weekTotals(w), d=weekDone(w.n);
+        return `<tr>
+          <td class="num caption">${String(w.n).padStart(2,'0')}</td>
+          <td><a href="#/semana/${w.n}">${esc(w.title)}</a></td>
+          <td class="caption t-sm col-ex">${w.ex.map(e=>esc(e.name)).join(' · ')}</td>
+          <td class="r num">${wt.done}</td><td class="r num">${wt.goal}</td>
+          <td><div class="row" style="gap:8px;flex-wrap:nowrap">
+            ${bar(wt.pct, d?'fill--success':'', 'track--sm')}
+            <span class="t-xs num caption" style="min-width:34px;text-align:right">${pc(wt.pct)}%</span>
+          </div></td></tr>`;}).join('')}
+      </tbody></table></div>
+  </section>
+  </div>`;
+}
+
+/* ═══════════════════ view · guia ═══════════════════ */
+function viewGuia(){
+  const tot = LEVEL_TOTALS;
+  const termos = [
+    ['shape','Forma bidimensional — a silhueta chapada, o desenho do contorno. Mantido em inglês porque no método é um conceito técnico distinto.'],
+    ['forma','O volume tridimensional. Tem profundidade, contorno que envolve, sobreposição, luz e sombra.'],
+    ['wireframe','A estrutura subjacente do volume, desenhada com linhas de contorno que atravessam a forma.'],
+    ['construção','Manipular formas primitivas — cortar, extrudar, sobrepor — para montar um assunto complexo com estrutura sólida.'],
+    ['gesto','Sentir a pose em vez de copiá-la. Energia e movimento antes de precisão anatômica.'],
+    ['linhas de valor','Linhas que descrevem a massa de sombra e ajudam a sugerir forma e textura sem detalhar em excesso.'],
+  ];
+  return `<div class="stack">
+  <header class="pagehead rv">
+    <p class="eyebrow">Guia</p>
+    <h1 class="h-xl">Como o desafio funciona</h1>
+    <p class="lede lede--full">Um ano de fundamentos em 12 meses temáticos e 52 semanas de exercício. Cada semana tem
+      exercícios definidos e uma meta de volume que muda conforme o nível de compromisso escolhido.</p>
+  </header>
+
+  <div class="grid-half">
+    <section class="card rv" style="--i:1">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('chart')}</span>
+        <h2 class="h-xs">A progressão</h2>
+      </div>
+      <div class="card__body">
+        <p class="m-0">Os meses vão do <strong>concreto ao expressivo</strong>: perspectiva e construção,
+          coordenação visual, shapes, forma, gesto, anatomia, animais, biblioteca visual, texturas, ambientes,
+          valores e cor. Cada mês reaproveita as ferramentas do anterior — não pule etapas por tédio,
+          pule por domínio.</p>
+        <p style="margin:14px 0 0">A semana 52 é livre: uma ilustração final colorida que amarra tudo.</p>
+      </div>
+    </section>
+
+    <section class="card rv" style="--i:2">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('target')}</span>
+        <h2 class="h-xs">Os quatro níveis</h2>
+      </div>
+      <div class="card__body">
+        <table class="tbl" style="margin:-4px 0"><tbody>
+          ${LEVELS.map((l,i)=>`<tr>
+            <td style="padding-left:0"><strong>${l.label}</strong>
+              ${S.level===l.id?'<span class="pill pill--primary" style="margin-left:8px">Atual</span>':''}</td>
+            <td class="r num">${nf(tot[i])} desenhos</td>
+            <td class="r num caption" style="padding-right:0">~${Math.ceil(tot[i]/364)}/dia</td></tr>`).join('')}
+        </tbody></table>
+        <p class="t-sm caption" style="margin:14px 0 0">Escolher Light e cumprir vale mais que escolher
+          Hardcore e abandonar na semana 6. Troque de nível quando quiser em
+          <a href="#/ajustes">Ajustes</a>.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="rv">
+    <div style="margin-bottom:12px"><p class="eyebrow">Vocabulário</p><h2 class="h-sm">Terminologia do método</h2></div>
+    <div class="badges">
+      ${termos.map(([t,d],i)=>`<article class="badge rv" style="--i:${i*0.2}">
+        <span class="avatar avatar--sm avatar--neutral">${i+1}</span>
+        <div><b>${esc(t)}</b><p>${esc(d)}</p></div></article>`).join('')}
+    </div>
+  </section>
+
+  <div class="grid-half">
+    <section class="card rv">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('book')}</span><h2 class="h-xs">Como usar este app</h2>
+      </div>
+      <div class="card__body"><ol style="margin:0;padding-left:20px;line-height:1.8">
+        <li>Escolha o nível em <a href="#/ajustes">Ajustes</a> (e, se quiser, a data de início).</li>
+        <li>Abra a semana atual pelo <a href="#/painel">Painel</a>.</li>
+        <li>Leia a descrição e as páginas originais de prompt.</li>
+        <li>Desenhe. Registre com <strong>+1 / +5 / +10</strong> conforme avança.</li>
+        <li>Nas semanas de gesto, use o cronômetro — ele soma o desenho ao terminar.</li>
+        <li>Anote no caderno da semana o que observou. É onde o aprendizado assenta.</li>
+      </ol></div>
+    </section>
+
+    <section class="card rv">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('settings')}</span><h2 class="h-xs">Atalhos e detalhes</h2>
+      </div>
+      <div class="card__body"><ul style="margin:0;padding-left:20px;line-height:1.9">
+        <li><kbd>C</kbd> desafios · <kbd>G</kbd> mapa · <kbd>T</kbd> cronômetro · <kbd>D</kbd> tema ·
+          <kbd>←</kbd><kbd>→</kbd> muda de semana. Os de uma letra podem ser desligados em
+          <a href="#/ajustes">Ajustes</a>.</li>
+        <li>Para registrar muitos de uma vez, toque no número do exercício e digite a quantidade.</li>
+        <li>Passar da meta é permitido, até 3× o valor dela — o extra fica registrado.</li>
+        <li>Errou o registro? A lixeira de cada exercício e o <strong>Zerar semana</strong> mostram
+          <strong>Desfazer</strong> por alguns segundos. Em <a href="#/ajustes">Ajustes</a>,
+          <strong>Zerar este desafio</strong> apaga o progresso do desafio inteiro.</li>
+        <li>A roleta sorteia uma missão curta entre os exercícios em aberto.</li>
+        <li>O mapa filtra por semanas em aberto ou concluídas.</li>
+        <li>Progresso salvo neste navegador — faça <em>export</em> de vez em quando.</li>
+      </ul></div>
+    </section>
+  </div>
+  </div>`;
+}
+
+/* ═══════════════════ view · ajustes ═══════════════════ */
+function viewAjustes(){
+  const tot = LEVEL_TOTALS;
+  return `<div class="stack">
+  <header class="pagehead rv">
+    <p class="eyebrow">${esc(S.name)}</p>
+    <h1 class="h-xl">Ajustes</h1>
+    <p class="lede lede--full">Desafios, nível de compromisso, cronograma, dados e preferências.</p>
+  </header>
+
+  <section class="card rv">
+    <div class="card__head between">
+      <div class="gap-10 row">
+        <span class="avatar avatar--md avatar--accent">${ic('layers')}</span>
+        <div><h2 class="h-xs">Desafios</h2>
+          <p class="m-0 t-xs caption">${challengeList().length} aberto${challengeList().length>1?'s':''} · o ativo recebe os registros</p></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn--secondary btn--sm" id="newChallengeBtn">${ic('plus',16)} Novo desafio</button>
+      </div>
+    </div>
+    <div class="card__body">
+      <div class="field" style="margin-bottom:18px">
+        <label for="chRename">Nome deste desafio</label>
+        <input class="input" id="chRename" maxlength="60" value="${esc(S.name)}">
+      </div>
+      <div id="ajChList"></div>
+    </div>
+  </section>
+
+  <div class="rv">
+    <h2 class="h-sm" id="nivelTitulo">Nível de compromisso</h2>
+    <p class="t-sm caption" style="margin:4px 0 0">Trocar de nível recalcula as metas. Os registros são
+      preservados; se a troca desfizer semanas concluídas, você vê o impacto antes de confirmar.</p>
+  </div>
+  <div class="levels" role="radiogroup" aria-labelledby="nivelTitulo">
+    ${LEVELS.map((l,i)=>`<button class="lvl ${S.level===l.id?'lvl--on':''} rv" data-lvl="${l.id}"
+      role="radio" aria-checked="${S.level===l.id}" style="--i:${1+i}">
+      <div class="between">
+        <strong class="h-xs">${l.label}</strong>
+        <span class="lvl__dot"></span>
+      </div>
+      <div class="gap-6 row">
+        <span class="pill pill--neutral">${nf(tot[i])} desenhos</span>
+        <span class="pill pill--neutral">~${Math.ceil(tot[i]/364)}/dia</span>
+      </div>
+      <p class="m-0 t-sm caption">${esc(l.desc)}</p>
+    </button>`).join('')}
+  </div>
+
+  <div class="grid-half">
+    <section class="card rv" style="--i:5">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('calendar')}</span>
+        <div><h2 class="h-xs">Cronograma</h2>
+          <p class="m-0 t-xs caption">Opcional</p></div>
+      </div>
+      <div class="card__body"><div class="field">
+        <label for="startDate">Data de início da semana 1</label>
+        <input class="input" type="date" id="startDate" value="${esc(S.startDate||'')}">
+        <span class="hint">Com a data preenchida, cada semana mostra seu intervalo e o painel calcula a meta diária.</span>
+      </div></div>
+    </section>
+
+    <section class="card rv" style="--i:6">
+      <div class="gap-10 card__head row">
+        <span class="avatar avatar--md">${ic('download')}</span>
+        <div><h2 class="h-xs">Dados</h2>
+          <p class="m-0 t-xs caption">Backup e reinício</p></div>
+      </div>
+      <div class="card__body">
+        <div class="actions">
+          <button class="btn btn--alert" id="resetBtn">${ic('trash',18)} Zerar este desafio</button>
+          <button class="btn btn--neutral" id="importBtn">${ic('upload',18)} Importar</button>
+          <button class="btn btn--secondary" id="exportBtn">${ic('download',18)} Exportar</button>
+        </div>
+        <p class="t-sm caption" style="margin:16px 0 0">O <em>export</em> salva todos os seus desafios num
+          arquivo. <strong>Zerar este desafio</strong> apaga só o progresso de
+          “${esc(S.name)}”, mantendo os outros. Tudo vive no <strong>localStorage</strong> deste navegador.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="rv">
+    <h2 class="eyebrow" style="margin:0 0 8px 18px">Preferências</h2>
+    <div class="list">
+      <div class="list__row">
+        <span class="avatar avatar--sm avatar--neutral">${ic('timer',18)}</span>
+        <div style="flex:1;min-width:0">
+          <div>Sons</div>
+          <p class="t-xs caption" style="margin:1px 0 0">Apito do cronômetro e som ao bater metas</p>
+        </div>
+        <label class="switch list__val"><input type="checkbox" id="soundToggle"
+          ${DB.sound===false?'':'checked'} aria-label="Sons"><span class="switch__track"></span></label>
+      </div>
+      <div class="list__row">
+        <span class="avatar avatar--sm avatar--neutral" aria-hidden="true"><kbd>C</kbd></span>
+        <div style="flex:1;min-width:0">
+          <div>Atalhos de uma tecla</div>
+          <p class="t-xs caption" style="margin:1px 0 0">C, T, G e D. Desligue se usa ditado por voz.</p>
+        </div>
+        <label class="switch list__val"><input type="checkbox" id="keysToggle"
+          ${DB.keys===false?'':'checked'} aria-label="Atalhos de uma tecla"><span class="switch__track"></span></label>
+      </div>
+    </div>
+  </section>
+  </div>`;
+}
+
+/* ═══════════════════ router ═══════════════════ */
+let lastWeekSeen = null;                    // para dar direção ao slide entre semanas
+const ROTAS = ['semana','mapa','conquistas','guia','ajustes'];
+function route(){
+  flushNotes();                             // nenhuma nota pendente se perde num re-render
+  const h=(location.hash||'#/painel').replace(/^#\//,'').split('/');
+  const app=$('#app'); let name=ROTAS.includes(h[0]) ? h[0] : 'painel';
+  timerCtx={week:null};
+  document.body.classList.toggle('no-challenge', !S);
+  if(!S){                                   // sem desafio ativo: só a tela de início
+    app.innerHTML=viewEmpty(); bindEmpty();
+    $$('#nav a, #tabbar a').forEach(a=>a.classList.remove('on'));
+    window.scrollTo({top:0,behavior:'instant'});
+    lastRouteKey='';
+    return;
+  }
+  // Re-render da MESMA tela (cronômetro concluiu, meta batida): preserva rolagem, foco e
+  // cursor do caderno, e não repete a animação de entrada. Antes a página pulava para o
+  // topo e o texto que você digitava sumia.
+  const key=name+'/'+(name==='semana'?Number(h[1]):'');
+  const mesmaTela = key===lastRouteKey;
+  const ativo=document.activeElement;
+  const caderno = mesmaTela && ativo && ativo.id==='notes'
+    ? { ini:ativo.selectionStart, fim:ativo.selectionEnd } : null;
+  const rolagem = window.scrollY;
+  app.classList.toggle('same-route', mesmaTela);
+  app.classList.remove('slide-next','slide-prev');
+  if(name==='semana'){
+    const n=Number(h[1]);
+    if(lastWeekSeen!==null && n!==lastWeekSeen && !reduceMotion()){
+      void app.offsetWidth;
+      app.classList.add(n>lastWeekSeen?'slide-next':'slide-prev');
+    }
+    lastWeekSeen=n;
+    app.innerHTML=viewSemana(h[1]); bindSemana(n);
+  }
+  else {
+    lastWeekSeen=null;
+    if(name==='mapa'){ app.innerHTML=viewMapa(); bindMapa(); }
+    else if(name==='conquistas'){ app.innerHTML=viewConquistas(); bindStats(); }
+    else if(name==='guia'){ app.innerHTML=viewGuia(); }
+    else if(name==='ajustes'){ app.innerHTML=viewAjustes(); bindAjustes(); }
+    else { name='painel'; app.innerHTML=viewPainel(); bindPainel(); }
+  }
+  $$('#nav a, #tabbar a').forEach(a=>{
+    const on=a.dataset.route===name;
+    a.classList.toggle('on', on);
+    a.setAttribute('aria-current', on?'page':'false');
+  });
+
+  if(mesmaTela){
+    window.scrollTo({top:rolagem,behavior:'instant'});
+    const t=caderno && $('#notes');
+    if(t){ t.focus({preventScroll:true}); t.setSelectionRange(caderno.ini, caderno.fim); }
+    return;                                 // mesma tela: não reanuncia o título
+  }
+  window.scrollTo({top:0,behavior:'instant'});
+  lastRouteKey=key;
+  // anuncia a navegação só quando a tela realmente muda
+  const h1=$('#app h1');
+  if(h1) announce(h1.textContent.trim());
+}
+let lastRouteKey='';
+const bindStats = () => $$('[data-up]').forEach(el=>countUp(el, Number(el.dataset.up)));
+
+/* ═══════════════════ binds ═══════════════════ */
+function bindPainel(){
+  animateRing();
+  $$('[data-up]').forEach(el=>countUp(el, Number(el.dataset.up)));
+
+  const hc=$('#heroChallenge'); hc && hc.addEventListener('click',openChallenges);
+  const hn=$('#heroNovo'); hn && hn.addEventListener('click',openOnboard);
+  $$('[data-jump]').forEach(a=>a.addEventListener('click',()=>{
+    const id=a.dataset.jump;
+    setTimeout(()=>{ const el=$('#'+id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },90);
+  }));
+
+  const btn=$('#roletaBtn'), out=$('#roletaOut');
+  btn && btn.addEventListener('click',()=>{
+    const pool=[];
+    WEEKS.forEach(w=>w.ex.forEach((e,i)=>{
+      const t=target(w,i), c=got(w,i);
+      if(c<t) pool.push({w,e,i,falta:t-c});
+    }));
+    S.spins=(S.spins||0)+1; save(); checkBadges();
+
+    const dado=$('svg',btn), atraso=reduceMotion()?0:620;
+    if(dado){ dado.classList.remove('dice-spin'); void dado.offsetWidth; dado.classList.add('dice-spin'); }
+    btn.disabled=true;
+
+    setTimeout(()=>{
+      btn.disabled=false;
+      if(!pool.length){ out.textContent='Tudo concluído. Vá desenhar o que quiser.'; return; }
+      const p=pool[Math.floor(Math.random()*pool.length)];
+      const qtd=Math.min(p.falta, [3,5,5,10,10,15][Math.floor(Math.random()*6)]);
+      out.innerHTML=`${qtd}× ${esc(p.e.name)}
+        <a class="t-sm" href="#/semana/${p.w.n}" style="display:block;margin-top:6px;font-weight:600">
+          Ir para a semana ${p.w.n} →</a>`;
+      out.classList.remove('roleta-reveal'); void out.offsetWidth; out.classList.add('roleta-reveal');
+    }, atraso);
+  });
+}
+/* O filtro escolhido sobrevive a abrir uma semana e voltar (antes voltava sempre para "Todas"). */
+let filtroMapa='all';
+function aplicarFiltroMapa(f){
+  filtroMapa=f;
+  $$('#filters button').forEach(x=>x.setAttribute('aria-checked', String(x.dataset.f===f)));
+  $$('.wk[data-state]').forEach(w=>{ w.hidden = !(f==='all'||w.dataset.state===f); });
+  $$('.monthsec').forEach(sec=>{ sec.hidden = !$$('.wk[data-state]',sec).some(w=>!w.hidden); });
+}
+function bindMapa(){
+  $$('#filters button').forEach(b=>b.addEventListener('click',()=>aplicarFiltroMapa(b.dataset.f)));
+  if(filtroMapa!=='all') aplicarFiltroMapa(filtroMapa);
+}
+/* ── Ações do card de exercício ── */
+
+/* Comemora quando um registro fecha a meta de um exercício e, se for o caso, a semana. */
+function celebrarMeta(n,i,wasWeekDone){
+  const w=week(n), card=$(`.ex[data-ex="${i}"]`), alvo=card && $('.ex__count',card);
+  card && card.classList.add('ex--justdone');
+  confettiFrom(alvo, 24);
+  floatDelta(alvo, 'meta batida', 'goal');
+  chime();
+  if(!wasWeekDone && weekDone(n)) setTimeout(()=>{          // fechou a semana inteira
+    confetti(innerWidth/2, innerHeight*0.32, 60);
+    chime('big');
+    toast('Semana '+n+' concluída', w.title+' — próxima!', 'check');
+  }, 420);
+}
+
+/* Cada exercício aceita até 3× a meta. Passar disso era um clique mudo. */
+let ultimoAvisoLimite=0;
+function avisarLimite(w,i){
+  const cap=target(w,i)*3;
+  announce(`${w.ex[i].name}: limite de ${cap} atingido`);
+  if(Date.now()-ultimoAvisoLimite<3000) return;        // sem empilhar notificação a cada clique
+  ultimoAvisoLimite=Date.now();
+  toast('Limite de registro', `${w.ex[i].name} aceita até ${cap} desenhos (3× a meta).`, 'target');
+}
+
+/* Devolve desenhos a um exercício somando ao que houver agora — se a pessoa registrou mais
+   depois de zerar, o "Desfazer" não apaga esse registro novo. */
+function devolver(dono, k, qtd){
+  const [wn,i]=k.split(':').map(Number), cap=withChallenge(dono, ()=>target(week(wn),i))*3;
+  dono.counts[k]=Math.min(cap, (dono.counts[k]||0)+qtd);
+}
+
+/* Zerar com "Desfazer" no lugar de confirmação: o caminho rápido continua rápido e o
+   engano tem volta. */
+function zerarExercicio(n,i,viaTeclado){
+  const ex=week(n).ex[i], k=n+':'+i, dono=S, antes=dono.counts[k];
+  if(!antes) return;
+  resetExercise(n,i); route();
+  const btn=toast('Exercício zerado', `${ex.name}: ${nf(antes)} desenho${antes>1?'s':''} removido${antes>1?'s':''}.`,
+    'trash', { label:'Desfazer', onClick:()=>{
+      devolver(dono,k,antes); save(); route(); announce(`${ex.name}: registro restaurado`); } });
+  if(viaTeclado && btn) btn.focus();
+}
+function zerarSemana(n,viaTeclado){
+  const w=week(n), dono=S, antes={};
+  w.ex.forEach((_,i)=>{ const k=n+':'+i; if(dono.counts[k]) antes[k]=dono.counts[k]; });
+  const total=Object.values(antes).reduce((a,b)=>a+b,0);
+  if(!total) return;
+  Object.keys(antes).forEach(k=>{ delete dono.counts[k]; });
+  save(); route();
+  const btn=toast(`Semana ${n} zerada`, `${nf(total)} desenho${total>1?'s':''} removido${total>1?'s':''}. Anotações e histórico continuam.`,
+    'trash', { label:'Desfazer', onClick:()=>{
+      Object.entries(antes).forEach(([k,v])=>devolver(dono,k,v)); save(); route();
+      announce(`Semana ${n}: registros restaurados`); } });
+  if(viaTeclado && btn) btn.focus();
+}
+
+/* Tocar no número abre um campo para digitar a quantidade. No Hardcore, registrar 73
+   desenhos custava 10 cliques. Enter/sair do campo grava; Esc ou campo vazio cancelam. */
+function editarQuantidade(card,n,i){
+  const w=week(n), ex=w.ex[i], t=target(w,i), cap=t*3, botao=$('[data-edit]',card);
+  if(!botao) return;
+  const inp=document.createElement('input');
+  inp.type='number'; inp.min='0'; inp.max=String(cap); inp.step='1';
+  inp.inputMode='numeric'; inp.className='ex__input'; inp.value=String(got(w,i));
+  inp.setAttribute('aria-label',`Quantidade de ${ex.name}, de 0 a ${cap}`);
+  botao.replaceWith(inp); inp.focus(); inp.select();
+  let feito=false;
+  const fim=gravar=>{
+    if(feito) return; feito=true;
+    // campo vazio = cancelar: apagar o número para redigitar e tocar fora não pode zerar
+    if(gravar && inp.value.trim()!==''){
+      const antes=got(w,i), pedido=toCount(inp.value), wasWeekDone=weekDone(n);
+      if(pedido>cap) avisarLimite(w,i);
+      const real=bump(n,i, Math.min(pedido,cap)-antes);
+      route();
+      const c=got(w,i);
+      if(real) announce(`${ex.name}: ${c} de ${t}${c>=t?', meta batida':''}`);
+      if(antes<t && c>=t) celebrarMeta(n,i,wasWeekDone);
+      if(real<0){                                   // reduzir também tem volta
+        const dono=S, k=n+':'+i;
+        toast('Quantidade ajustada', `${ex.name}: de ${nf(antes)} para ${nf(c)}.`, 'undo',
+          { label:'Desfazer', onClick:()=>{ devolver(dono,k,-real); save(); route(); } });
+      }
+    } else route();
+    const novo=$(`.ex[data-ex="${i}"] [data-edit]`); novo && novo.focus({preventScroll:true});
+  };
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ e.preventDefault(); fim(true); }
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); fim(false); }
+  });
+  inp.addEventListener('blur',()=>fim(true));
+}
+
+function bindSemana(n){
+  const w=week(n);
+  $$('.ex').forEach(card=>{
+    const i=Number(card.dataset.ex), t=target(w,i), ex=w.ex[i];
+    card.addEventListener('click',ev=>{
+      const b=ev.target.closest('[data-d],[data-goal],[data-resetex],[data-edit]'); if(!b) return;
+      const viaTeclado = ev.detail===0;          // Enter/Espaço: o foco vai para "Desfazer"
+      if(b.dataset.resetex!==undefined){ zerarExercicio(n,i,viaTeclado); return; }
+      if(b.dataset.edit!==undefined){ editarQuantidade(card,n,i); return; }
+      const wasFull=card.classList.contains('ex--full'), wasWeekDone=weekDone(n);
+      const delta = b.dataset.goal ? target(w,i)-got(w,i) : Number(b.dataset.d);
+      const real = bump(n,i,delta);
+      if(!real){ if(delta>0) avisarLimite(w,i); return; }   // antes: clique sem efeito e sem explicação
+
+      const c=got(w,i), num=$('[data-num]',card), isFull=c>=t;
+      floatDelta(num, (real>0?'+':'')+real, real>0?null:'down');
+      num.textContent=c; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+      num.setAttribute('aria-label', `${ex.name}: ${c} de ${t}. Editar quantidade`);
+      const fill=$('.fill',card);
+      fill.style.width=pc(Math.min(c/t,1))+'%';
+      if(real>0){ fill.classList.remove('fill--pulse'); void fill.offsetWidth; fill.classList.add('fill--pulse'); }
+
+      announce(`${ex.name}: ${c} de ${t}${isFull?', meta batida':''}`);
+
+      if(wasFull!==isFull){
+        route();
+        if(isFull) celebrarMeta(n,i,wasWeekDone);
+        return;
+      }
+      const hint=$('[data-hint]',card); if(hint) hint.textContent='Faltam '+(t-c);
+      const rb=$('[data-resetex]',card); if(rb) rb.disabled=!c;
+    });
+  });
+  const rw=$('#resetWeek');
+  rw && rw.addEventListener('click',ev=>zerarSemana(n, ev.detail===0));
+  const gt=$('#gestureTimer');
+  gt && gt.addEventListener('click',()=>openTimer({ ex:0, secs:GESTURE_SECS[n] }));
+  const ta=$('#notes'), lbl=$('#notesSaved'); let tmr;
+  // A nota pertence ao desafio aberto quando foi escrita — se a pessoa trocar de desafio
+  // antes da gravação, ela não pode cair no desafio novo.
+  const dono=S;
+  const gravar=()=>{
+    clearTimeout(tmr); notesFlush=null;
+    dono.notes[n]=ta.value; save(); checkBadges();
+    if(lbl.isConnected)
+      lbl.textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  };
+  ta && ta.addEventListener('input',()=>{
+    clearTimeout(tmr); notesFlush=gravar; tmr=setTimeout(gravar,400);
+  });
+  $$('[data-img]').forEach(b=>{
+    const open=()=>openLb(w, Number(b.dataset.img));
+    b.addEventListener('click',open);
+    b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+  });
+  timerCtx={ week:n };
+}
+/* Mostra o que a troca de nível desfaz ANTES de aplicar. Subir de nível pode tirar semanas
+   da lista de concluídas e baixar a patente; isso acontecia em silêncio. Sem perda, aplica direto. */
+function impactoNivel(novo){
+  const medir=()=>({ semanas:doneWeeks(), rk:rank() });
+  const antes=medir();
+  const velho=S.level;
+  let depois;
+  try{ S.level=novo; depois=medir(); } finally{ S.level=velho; }
+  return { antes, depois,
+    perdeSemanas: Math.max(0, antes.semanas-depois.semanas),
+    ganhaSemanas: Math.max(0, depois.semanas-antes.semanas),
+    caiPatente:   depois.rk.i < antes.rk.i };
+}
+async function trocarNivel(novo){
+  if(!S || novo===S.level) return;
+  const nome=id=>LEVELS.find(l=>l.id===id).label;
+  const imp=impactoNivel(novo);
+  if(imp.perdeSemanas || imp.caiPatente){
+    const partes=[];
+    if(imp.perdeSemanas){
+      const n=imp.perdeSemanas, s=n>1;
+      partes.push(`${n} das ${imp.antes.semanas} semanas concluídas ${s?'deixam':'deixa'} de contar como concluída${s?'s':''}`);
+    }
+    if(imp.caiPatente) partes.push(`a patente cai de ${imp.antes.rk.name} para ${imp.depois.rk.name}`);
+    const ok=await askSheet({
+      title:`Mudar para ${nome(novo)}?`,
+      message:`Com as metas do ${nome(novo)}, ${partes.join(' e ')}. Nenhum desenho registrado é apagado: `+
+              `voltar para o ${nome(S.level)} restaura tudo.`,
+      confirm:`Mudar para ${nome(novo)}` });
+    if(!ok) return;
+  }
+  S.level=novo; save(); checkBadges();
+  toast('Nível alterado', imp.ganhaSemanas
+    ? `${nome(novo)}: ${imp.ganhaSemanas} semana${imp.ganhaSemanas>1?'s passam':' passa'} a contar como concluída${imp.ganhaSemanas>1?'s':''}.`
+    : `Metas recalculadas para ${nome(novo)}.`, 'target');
+  route();
+}
+
+/* Baixa todos os desafios num .json. `sufixo` distingue o backup automático. */
+function exportarDB(sufixo=''){
+  const blob=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='challenge52'+(sufixo?'-'+sufixo:'')+'-'+today()+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+
+/* Aplica um arquivo importado ao DB. Resolve false se a pessoa cancelou; lança erro se o
+   formato não for reconhecido. `confirmar(texto)` pode devolver bool ou Promise<bool>.
+   Antes de substituir desafios existentes, baixa um backup deles. */
+async function importarObjeto(o, confirmar=confirmarImportacao){
+  if(o && o.challenges && typeof o.challenges==='object'){          // arquivo novo: todos os desafios
+    const novos=Object.keys(o.challenges).length, atuais=challengeList().length;
+    if(atuais){
+      if(!await confirmar({novos, atuais})) return false;
+      exportarDB('backup-antes-de-importar');
+    }
+    DB=normDB(o);
+    if(!DB.challenges[DB.active]) DB.active=Object.keys(DB.challenges)[0]||'';
+    return true;
+  }
+  if(o && o.counts){                                                 // arquivo antigo: um desafio
+    const novo=newChallenge('Desafio importado', o.level, o.startDate);
+    // id sempre novo: um `id` vindo do arquivo poderia sobrescrever um desafio existente
+    const c=normChallenge(Object.assign(novo, o, { name:'Desafio importado', id:novo.id }));
+    DB.challenges[c.id]=c; DB.active=c.id;
+    return true;
+  }
+  throw new Error('formato não reconhecido');
+}
+function confirmarImportacao({novos, atuais}){
+  return askSheet({
+    title:'Substituir seus desafios?',
+    message:`O arquivo tem ${novos} desafio${novos>1?'s':''}. ${atuais>1?`Os ${atuais} desafios`:'O desafio'} `+
+            `deste navegador ${atuais>1?'serão substituídos':'será substituído'}. `+
+            `Antes, baixamos um backup ${atuais>1?'deles':'dele'} para você poder voltar.`,
+    confirm:'Baixar backup e substituir', destructive:true });
+}
+
+function bindAjustes(){
+  const host=$('#ajChList'); host && paintChallenges(host);
+  $('#newChallengeBtn') && $('#newChallengeBtn').addEventListener('click',openOnboard);
+  const rn=$('#chRename'), dono=S; let rtmr;   // o nome é do desafio aberto ao digitar
+  rn && rn.addEventListener('input',()=>{
+    clearTimeout(rtmr);
+    rtmr=setTimeout(()=>{ dono.name=rn.value.trim().slice(0,60)||'Challenge 52'; save(); buildChrome(); },400);
+  });
+
+  $$('[data-lvl]').forEach(b=>b.addEventListener('click',()=>trocarNivel(b.dataset.lvl)));
+  const d=$('#startDate');
+  d && d.addEventListener('change',()=>{ S.startDate=d.value; save();
+    toast('Cronograma salvo','Datas das semanas atualizadas.','calendar'); });
+
+  const snd=$('#soundToggle');
+  snd && snd.addEventListener('change',()=>{
+    DB.sound=snd.checked; save();
+    if(snd.checked) chime();
+  });
+  const kt=$('#keysToggle');
+  kt && kt.addEventListener('change',()=>{ DB.keys=kt.checked; save(); buildChrome(); });
+  $('#exportBtn').addEventListener('click',()=>exportarDB());
+  $('#importBtn').addEventListener('click',()=>{
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange=()=>{ const f=inp.files[0]; if(!f) return;
+      const rd=new FileReader();
+      rd.onload=async()=>{
+        let o;
+        try{ o=JSON.parse(rd.result); }
+        catch(e){ toast('Não foi possível importar',
+          'O arquivo não é um JSON válido. Use um arquivo gerado pelo botão Exportar.','upload'); return; }
+        try{
+          if(!await importarObjeto(o)) return;
+          save(); syncS(); buildChrome(); applyTheme();
+          toast('Importado', challengeList().length+' desafio(s) carregado(s).','upload'); route();
+        }catch(e){ toast('Não foi possível importar',
+          'O arquivo não tem desafios do Challenge 52. Use um arquivo gerado pelo botão Exportar.','upload'); } };
+      rd.readAsText(f); };
+    inp.click();
+  });
+  $('#resetBtn').addEventListener('click',async()=>{
+    const ok=await askSheet({
+      title:`Zerar “${S.name}”?`,
+      message:'Contadores, histórico de dias, anotações e conquistas deste desafio serão apagados. '+
+              'O nível e a data de início são mantidos, e os outros desafios não são afetados.',
+      confirm:'Zerar', destructive:true });
+    if(!ok) return;
+    Object.assign(S,{counts:{},log:{},notes:{},badges:{},timerUses:0,spins:0});
+    save(); toast('Progresso zerado', S.name+' começa de novo.','trash'); route();
+  });
+}
+
+/* ═══════════════════ lightbox ═══════════════════ */
+let lb={imgs:[],i:0,week:null};
+function openLb(w,i){ lb={imgs:w.imgs,i,week:w.n}; paintLb(); openModal('#lightbox','#lbNext'); }
+function paintLb(){
+  $('#lbImg').src='prompts/'+lb.imgs[lb.i];
+  $('#lbCap').textContent=`Semana ${lb.week} · página ${lb.i+1} de ${lb.imgs.length} · use ← →`;
+}
+function stepLb(d){ lb.i=(lb.i+d+lb.imgs.length)%lb.imgs.length; paintLb(); }
+
+/* ═══════════════════ cronômetro ═══════════════════ */
+let timerCtx={week:null}, tSecs=30, tLeft=30, tRun=null;
+/* `opts` = { ex, secs } quando aberto pelo botão das semanas de gesto: já vem apontado para o
+   exercício cronometrado e com a duração da semana. Chamado pelo botão da barra recebe um Event. */
+function openTimer(opts){
+  opts = opts && !(opts instanceof Event) ? opts : {};
+  const wrap=$('#timerTargetWrap'), sel=$('#timerTarget');
+  const w=timerCtx.week?week(timerCtx.week):null;
+  if(w){
+    sel.innerHTML='<option value="">Não contar — apenas cronometrar</option>'+
+      w.ex.map((e,i)=>`<option value="${i}">${esc(e.name)}</option>`).join('');
+    sel.value = opts.ex!=null ? String(opts.ex) : (w.ex.length===1 ? '0' : '');
+    wrap.hidden=false;
+  } else wrap.hidden=true;
+  if(opts.secs && !tRun){ tSecs=opts.secs; tLeft=opts.secs; }   // não interrompe um cronômetro rodando
+  paintTimer(); openModal('#timerModal','#timerStart');
+}
+/* Espelha o estado do cronômetro no botão da topbar, para que rodando em segundo
+   plano (modal fechado) continue visível — com o tempo restante e um ponto pulsando. */
+function paintTimerChip(){
+  const b=$('#btnTimer'); if(!b) return;
+  if(tRun){
+    const m=String(Math.floor(tLeft/60)).padStart(2,'0'), s=String(tLeft%60).padStart(2,'0');
+    b.classList.add('btn--running');
+    b.innerHTML=ic('timer',18)+'<span>'+m+':'+s+'</span>';
+    b.setAttribute('aria-label',`Cronômetro rodando, ${m}:${s} restantes. Abrir cronômetro`);
+    b.title=`Cronômetro rodando — ${m}:${s}`;
+  }else{
+    b.classList.remove('btn--running');
+    b.innerHTML=ic('timer',18)+' <span>Timer</span>';
+    b.setAttribute('aria-label','Cronômetro');
+    b.title='Cronômetro (T)';
+  }
+}
+
+const RING_C = 2*Math.PI*96;                      // circunferência do anel do cronômetro
+function paintTimer(){
+  paintTimerChip();
+  // preset ativo em um só lugar: qualquer caminho que mude tSecs reflete aqui
+  $$('#timerPresets button').forEach(b=>
+    b.setAttribute('aria-checked', String(Number(b.dataset.s)===tSecs)));
+  const m=String(Math.floor(tLeft/60)).padStart(2,'0'), s=String(tLeft%60).padStart(2,'0');
+  const el=$('#timerClock'); el.textContent=m+':'+s;
+  const ending = tLeft<=5 && !!tRun;
+  el.classList.toggle('clock--end', ending);
+  const ring=$('#timerRing'), fg=$('#timerRing .fg');
+  if(fg){
+    const frac = tSecs ? tLeft/tSecs : 0;
+    fg.setAttribute('stroke-dasharray', (RING_C*frac).toFixed(1)+' '+RING_C.toFixed(1));
+    ring.classList.toggle('ending', ending);
+  }
+  $('#timerStart').textContent = tRun?'Pausar':'Iniciar';
+}
+function tickTimer(){
+  tLeft--;
+  if(tLeft<=0){
+    beep(3);
+    if(S){ S.timerUses=(S.timerUses||0)+1; save(); checkBadges(); }
+    const sel=$('#timerTarget');
+    if(S && timerCtx.week && sel && sel.value!==''){
+      const i=Number(sel.value), wn=timerCtx.week;
+      bump(wn,i,1);
+      toast('+1 registrado', week(wn).ex[i].name);
+      // comparação exata: `includes('/semana/1')` também casava com /semana/12
+      if(location.hash==='#/semana/'+wn) route();
+    }
+    if($('#timerLoop').checked){ tLeft=tSecs; paintTimer(); return; }
+    clearInterval(tRun); tRun=null; tLeft=tSecs;
+  }
+  paintTimer();
+}
+
+/* ═══════════════════ chrome ═══════════════════ */
+function buildChrome(){
+  // toolbar (largura regular) e tab bar (compacta) — só um dos dois é exibido por vez,
+  // então não há links duplicados na árvore de acessibilidade
+  $('#nav').innerHTML = NAV.map(([r,label,icon])=>
+    `<a href="#/${r}" data-route="${r}" title="${label}">${ic(icon,18)}<span>${label}</span></a>`).join('');
+  $('#tabbar').innerHTML = NAV.map(([r,label,icon])=>
+    `<a href="#/${r}" data-route="${r}">${ic(icon,25)}<span>${label}</span></a>`).join('');
+  $('#btnChallenges').innerHTML = ic('layers',18)+' <span>'+esc(S?S.name:'Desafios')+'</span>';
+  paintTimerChip();                         // preserva o estado "rodando" ao reconstruir o chrome
+  document.body.classList.toggle('keys-off', DB.keys===false);   // esconde a dica de atalhos
+  $('#chX').innerHTML = ic('x',18);
+  $('#obX').innerHTML = ic('x',18);
+  $('#timerX').innerHTML = ic('x',18);
+  $('#lbX').innerHTML = ic('x',20);
+  $('#lbPrev').innerHTML = ic('left',24);
+  $('#lbNext').innerHTML = ic('right',24);
+}
+function applyTheme(){
+  const t = DB.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.classList.toggle('dark', t==='dark');
+  $('#btnTheme').innerHTML = ic(t==='dark'?'sun':'moon',18);
+}
+
+$('#btnChallenges').addEventListener('click',openChallenges);
+$('#chNew').addEventListener('click',openOnboard);
+$('#obNext').addEventListener('click',obNext);
+$('#obBack').addEventListener('click',()=>{ if(ob.step>1){ ob.step--; paintOnboard('back'); } });
+$('#btnTimer').addEventListener('click',openTimer);
+$('#btnTheme').addEventListener('click',()=>{
+  DB.theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  save(); applyTheme();
+});
+$('#timerStart').addEventListener('click',()=>{
+  if(tRun){ clearInterval(tRun); tRun=null; }
+  else { if(tLeft<=0) tLeft=tSecs; tRun=setInterval(tickTimer,1000); }
+  paintTimer();
+});
+$('#timerReset').addEventListener('click',()=>{ clearInterval(tRun); tRun=null; tLeft=tSecs; paintTimer(); });
+$$('#timerPresets button').forEach(b=>b.addEventListener('click',()=>{
+  clearInterval(tRun); tRun=null; tSecs=Number(b.dataset.s); tLeft=tSecs; paintTimer();
+}));
+$('#lbPrev').addEventListener('click',()=>stepLb(-1));
+$('#lbNext').addEventListener('click',()=>stepLb(1));
+$$('.modal').forEach(m=>{
+  m.addEventListener('click',ev=>{ if(ev.target===m || ev.target.closest('[data-close]')) closeModal(m); });
+});
+document.addEventListener('keydown',ev=>{
+  const open=modalTopo();
+  if(ev.key==='Escape' && open){ closeModal(open); return; }
+  if(open && open.id!=='lightbox') return;           // com janela aberta, nada de atalho por trás
+  if(!$('#lightbox').hidden){
+    if(ev.key==='ArrowLeft') stepLb(-1);
+    if(ev.key==='ArrowRight') stepLb(1);
+    return;
+  }
+  if(ev.target.matches && ev.target.matches('input,textarea,select')) return;
+  if(ev.metaKey||ev.ctrlKey||ev.altKey) return;
+  // WCAG 2.1.4: atalhos de uma tecla de caractere precisam poder ser desligados
+  // (ditado por voz dispara letras soltas). As setas não entram nessa regra.
+  if(DB.keys!==false){
+    const k=ev.key.toLowerCase();
+    if(k==='c') openChallenges();
+    if(k==='t' && S) openTimer();
+    if(k==='g' && S) location.hash='#/mapa';
+    if(k==='d') $('#btnTheme').click();
+  }
+  const m=location.hash.match(/#\/semana\/(\d+)/);
+  if(m){
+    const n=Number(m[1]);
+    if(ev.key==='ArrowLeft' && n>1) location.hash='#/semana/'+(n-1);
+    if(ev.key==='ArrowRight'&& n<52) location.hash='#/semana/'+(n+1);
+  }
+});
+window.addEventListener('hashchange',route);
+buildChrome(); applyTheme(); route(); checkBadges(true);

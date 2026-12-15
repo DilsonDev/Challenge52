@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F9F9F9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E1E20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Challenge 52 · Diário de Treino</title>
+<link rel="stylesheet" href="styles.css?v=19">
+</head>
+<body>
+
+<a class="skip" href="#app">Pular para o conteúdo</a>
+
+<header class="topbar">
+  <a class="brand" href="#/painel">
+    <span class="brand__mark">C52</span>
+    <span class="brand__txt"><b>Challenge 52</b><span>Diário de treino</span></span>
+  </a>
+  <nav class="nav" id="nav"></nav>
+  <div class="tools">
+    <button class="btn btn--neutral" id="btnChallenges" title="Meus desafios (C)"></button>
+    <button class="btn btn--neutral" id="btnTimer" title="Cronômetro (T)"></button>
+    <button class="btn btn--neutral btn--icon" id="btnTheme" title="Tema claro/escuro (D)" aria-label="Alternar tema"></button>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<!-- região de status enxuta: só o que muda pontualmente é anunciado -->
+<p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+
+<nav class="tabbar" id="tabbar" aria-label="Seções"></nav>
+
+<footer class="foot">
+  <span>Material: <strong>Challenge 52 — Guia + Lista de Prompts</strong>. Progresso salvo neste navegador.</span>
+  <span class="foot__keys">Atalhos: <span class="foot__letters"><kbd>C</kbd> desafios · <kbd>G</kbd> mapa · <kbd>T</kbd> timer · <kbd>D</kbd> tema · </span><kbd>←</kbd> <kbd>→</kbd> semanas</span>
+</footer>
+
+<!-- ── onboarding: começar um desafio ── -->
+<div class="modal" id="onboardModal" hidden>
+  <div class="modal__box modal__box--wide" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <div class="modal__head">
+      <div style="flex:1;min-width:0">
+        <p class="eyebrow" id="obStep">Passo 1 de 3</p>
+        <h2 class="h-xs" id="obTitle">Dê um nome ao desafio</h2>
+      </div>
+      <button class="iconbtn" data-close id="obX" aria-label="Fechar"></button>
+    </div>
+    <div style="padding:14px 24px 0"><div class="track track--sm"><div class="fill" id="obBar" style="width:33%"></div></div></div>
+    <div class="modal__body" id="obBody"></div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" id="obBack">Voltar</button>
+      <button class="btn" id="obNext">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── meus desafios ── -->
+<div class="modal" id="challengesModal" hidden>
+  <div class="modal__box modal__box--wide" role="dialog" aria-modal="true" aria-label="Meus desafios">
+    <div class="modal__head">
+      <div>
+        <h2 class="h-xs">Meus desafios</h2>
+        <p class="t-sm caption" style="margin:2px 0 0">Alterne entre eles, crie ou apague</p>
+      </div>
+      <button class="iconbtn" data-close id="chX" aria-label="Fechar"></button>
+    </div>
+    <div class="modal__body" id="chList"></div>
+    <div class="modal__foot"><button class="btn" id="chNew">Novo desafio</button></div>
+  </div>
+</div>
+
+<!-- ── cronômetro ── -->
+<div class="modal" id="timerModal" hidden>
+  <div class="modal__box" role="dialog" aria-modal="true" aria-label="Cronômetro de gesto">
+    <div class="modal__head">
+      <div>
+        <h2 class="h-xs">Cronômetro</h2>
+        <p class="t-sm caption" style="margin:2px 0 0">Para estudos de gesto com tempo limitado</p>
+      </div>
+      <button class="iconbtn" data-close aria-label="Fechar" id="timerX"></button>
+    </div>
+    <div class="modal__body">
+      <div class="clockwrap">
+        <svg class="clockring" id="timerRing" width="208" height="208" viewBox="0 0 208 208" aria-hidden="true">
+          <circle class="bg" cx="104" cy="104" r="96" stroke-width="8"/>
+          <circle class="fg" cx="104" cy="104" r="96" stroke-width="8"
+                  transform="rotate(-90 104 104)"/>
+        </svg>
+        <p class="clock" id="timerClock">00:30</p>
+      </div>
+      <div class="segmented" id="timerPresets" style="margin:18px 0 16px" role="radiogroup" aria-label="Duração">
+        <button data-s="30" role="radio" aria-checked="false">30s</button>
+        <button data-s="60" role="radio" aria-checked="false">1&nbsp;min</button>
+        <button data-s="120" role="radio" aria-checked="false">2&nbsp;min</button>
+        <button data-s="300" role="radio" aria-checked="false">5&nbsp;min</button>
+        <button data-s="600" role="radio" aria-checked="false">10&nbsp;min</button>
+        <button data-s="1500" role="radio" aria-checked="false">25&nbsp;min</button>
+      </div>
+      <div class="field" id="timerTargetWrap" hidden style="margin-bottom:14px">
+        <label for="timerTarget">Contar no exercício</label>
+        <select class="input" id="timerTarget"></select>
+        <span class="hint">Ao zerar, o app soma +1 automaticamente e apita.</span>
+      </div>
+      <div class="list"><div class="list__row">
+        <span>Repetir em loop</span>
+        <label class="switch list__val"><input type="checkbox" id="timerLoop"
+          aria-label="Repetir em loop"><span class="switch__track"></span></label>
+      </div></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" id="timerReset">Zerar</button>
+      <button class="btn" id="timerStart">Iniciar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── visor de prompts ── -->
+<div class="modal lb" id="lightbox" hidden>
+  <button class="iconbtn lb__x" data-close aria-label="Fechar" id="lbX"></button>
+  <button class="lb__nav lb__nav--prev" id="lbPrev" aria-label="Página anterior"></button>
+  <img class="lb__img" id="lbImg" alt="Página de prompt do Challenge 52">
+  <button class="lb__nav lb__nav--next" id="lbNext" aria-label="Próxima página"></button>
+  <p class="lb__cap" id="lbCap"></p>
+</div>
+
+<!-- ── alerta: confirmações destrutivas no padrão do iOS (substitui o confirm() do navegador) ── -->
+<div class="modal modal--alert" id="alertModal" hidden>
+  <div class="modal__box alert" role="alertdialog" aria-modal="true"
+       aria-labelledby="alertTitle" aria-describedby="alertMsg">
+    <div class="alert__body">
+      <h2 class="alert__title" id="alertTitle"></h2>
+      <p class="alert__msg" id="alertMsg"></p>
+    </div>
+    <div class="alert__actions">
+      <button class="alert__btn alert__btn--cancel" id="alertCancel">Cancelar</button>
+      <button class="alert__btn" id="alertOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="fx" id="fx" aria-hidden="true"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js?v=19"></script>
+</body>
+</html>
