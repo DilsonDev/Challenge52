@@ -1051,8 +1051,8 @@ function viewSemana(n){
       <span class="pill pill--accent">Mês ${m.n} · ${esc(m.title)}</span>
       ${dates?`<span class="pill pill--neutral">${ic('calendar',14)} ${esc(dates.label)}</span>`:''}
     </div>
-    <div class="gap-6 actions">
-      <a class="btn btn--ghost btn--sm" href="#/mapa">${ic('map',16)} Mapa</a>
+    <div class="gap-6 actions semnav">
+      <a class="btn btn--ghost btn--sm semnav__mapa" href="#/mapa">${ic('map',16)} Mapa</a>
       <span class="t-sm caption num" style="margin:0 4px">${w.n} / 52</span>
       <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${prev||1}"
          ${prev?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="Semana anterior">${ic('left',16)}</a>
@@ -1107,11 +1107,11 @@ function viewSemana(n){
             <p class="t-sm caption" style="margin:2px 0 0">${esc(e.en)}</p>
           </div>
           <div class="row" style="gap:10px;align-items:center;flex-shrink:0">
-            <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-resetex="1" ${c?'':'disabled'}
-              title="Zerar ${esc(e.name)}" aria-label="Zerar ${esc(e.name)}">${ic('trash',16)}</button>
             <span class="ex__count"><button class="ex__num" data-num data-edit
               aria-label="${esc(e.name)}: ${c} de ${t}. Editar quantidade"
               title="Toque para digitar a quantidade">${c}</button><small>/${t}</small></span>
+            <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-resetex="1" ${c?'':'disabled'}
+              title="Zerar ${esc(e.name)}" aria-label="Zerar ${esc(e.name)}">${ic('trash',16)}</button>
           </div>
         </div>
         <div style="margin:16px 0 14px">${bar(Math.min(c/t,1), full?'fill--success':'', 'track--lg')}</div>
@@ -1119,7 +1119,7 @@ function viewSemana(n){
           <span class="t-sm caption" data-hint>${full
             ? (c>t ? `Meta batida · +${c-t} extra` : 'Meta batida')
             : `Faltam ${t-c}`}</span>
-          <div class="gap-10 actions">
+          <div class="gap-10 actions ex__acoes">
             <div class="joined" role="group" aria-label="Registrar desenhos de ${esc(e.name)}">
               <button class="btn btn--sm btn--icon" data-d="-1"
                 aria-label="Remover 1 de ${esc(e.name)}">${ic('minus',17)}</button>

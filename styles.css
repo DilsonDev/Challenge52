@@ -234,6 +234,14 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
   .chrow{flex-wrap:wrap}
   .chrow__acoes{flex:1 1 100%; margin-left:0}
   .chrow__acoes>.btn:not(.btn--icon){flex:1}
+  /* topo da semana: Mapa à esquerda, contador e setas à direita */
+  .semnav{flex:1 1 100%; margin-left:0}
+  .semnav__mapa{margin-right:auto; margin-left:-10px}
+  /* registro: contador e "Completar" ocupam a largura, um em cima do outro */
+  .ex__acoes{flex:1 1 100%; margin-left:0}
+  .ex__acoes>.joined{display:flex; flex:1 1 100%}
+  .ex__acoes>.joined .btn{flex:1}
+  .ex__acoes>.btn{flex:1 1 100%}
 }
 /* 6 durações não cabem numa linha abaixo de ~520px (saíam da tela): viram 2 linhas de 3 */
 @media (max-width:520px){
