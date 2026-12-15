@@ -596,7 +596,7 @@ function viewEmpty(){
       <div class="stat"><b>131</b><span>Páginas de prompt</span></div>
       <div class="stat"><b>4</b><span>Níveis, de ${nf(tot[3])} a ${nf(tot[0])} desenhos</span></div>
     </div>
-    <div class="actions" style="margin-top:26px">
+    <div class="actions actions--cta" style="margin-top:26px">
       ${antigos?`<button class="btn btn--neutral btn--lg" id="emptyOpen">${ic('layers')} Meus desafios</button>`:''}
       <button class="btn btn--lg" id="startBtn">${ic('plus')} Começar o desafio</button>
     </div>
@@ -641,7 +641,7 @@ function paintOnboard(dir){
   $('#obStep').textContent='Passo '+ob.step+' de 3';
   $('#obTitle').textContent=OB_TITLES[ob.step-1];
   $('#obBar').style.width=(ob.step/3*100)+'%';
-  $('#obBack').style.visibility = ob.step===1 ? 'hidden' : 'visible';
+  $('#obBack').hidden = ob.step===1;          // hidden, não visibility: no mobile ocuparia meia largura
   $('#obNext').textContent = ob.step===3 ? 'Começar o desafio' : 'Continuar';
   const body=$('#obBody');
   if(dir && !reduceMotion()){
@@ -787,13 +787,13 @@ function viewPainel(){
   const heroTexto = concluido
     ? `<h1 class="h-2xl hero__title">Challenge 52 concluído</h1>
        <p class="lede">${nf(total())} desenhos em 52 semanas. Patente final: ${esc(rk.name)}.</p>
-       <div class="actions" style="margin-top:22px">
+       <div class="actions actions--cta" style="margin-top:22px">
          <button class="btn btn--neutral btn--lg" id="heroNovo">${ic('plus')} Começar outro desafio</button>
          <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} Ver conquistas</a>
        </div>`
     : `<h1 class="h-2xl hero__title">Semana ${wn} de 52</h1>
        <p class="lede">Mês ${m.n} · ${esc(m.title)}</p>
-       <div class="actions" style="margin-top:22px">
+       <div class="actions actions--cta" style="margin-top:22px">
          <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} Ver mapa</a>
          <a class="btn btn--lg" href="#/semana/${wn}">Continuar semana ${wn} ${ic('arrow')}</a>
        </div>`;
@@ -865,7 +865,7 @@ function viewPainel(){
             </div>`;}).join('')}
         </div>
       </div>
-      <div class="card__foot between">
+      <div class="card__foot between card__foot--cta">
         <span class="t-sm">${restante>0
           ? `Faltam <strong>${restante}</strong> desenhos · cerca de <strong>${perDay}/dia</strong>`
           : 'Semana completa. Bom trabalho.'}</span>
@@ -897,7 +897,7 @@ function viewPainel(){
             <p class="m-0 t-xs caption">Uma missão curta entre os exercícios em aberto</p></div>
         </div>
         <p class="h-xs roleta__out" id="roletaOut">Gire para receber uma missão.</p>
-        <div class="actions" style="margin-top:14px">
+        <div class="actions actions--cta" style="margin-top:14px">
           <button class="btn btn--secondary btn--sm" id="roletaBtn">${ic('dice',16)} Girar</button>
         </div>
       </div></section>
@@ -1140,7 +1140,7 @@ function viewSemana(n){
     </div>
   </div></section>
 
-  <nav class="actions rv">
+  <nav class="actions actions--cta rv" aria-label="Outras semanas">
     ${prev?`<a class="btn btn--neutral" href="#/semana/${prev}">${ic('left',18)} Semana ${prev}</a>`:''}
     ${next?`<a class="btn btn--neutral" href="#/semana/${next}">Semana ${next} ${ic('right',18)}</a>`:''}
   </nav>
@@ -1370,7 +1370,7 @@ function viewAjustes(){
           <p class="m-0 t-xs caption">Backup e reinício</p></div>
       </div>
       <div class="card__body">
-        <div class="actions">
+        <div class="actions actions--cta">
           <button class="btn btn--alert" id="resetBtn">${ic('trash',18)} Zerar este desafio</button>
           <button class="btn btn--neutral" id="importBtn">${ic('upload',18)} Importar</button>
           <button class="btn btn--secondary" id="exportBtn">${ic('download',18)} Exportar</button>

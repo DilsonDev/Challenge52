@@ -214,6 +214,18 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
 .actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end}
 .between>.actions,.card__foot>.actions,
 .between>.btn:last-child,.card__foot>.btn:last-child{margin-left:auto}
+/* Largura compacta: ações de fechamento (CTA de seção, rodapé de janela) ocupam a largura toda,
+   como os botões de um sheet do iOS. flex-basis 0 + nowrap do .btn: dois botões curtos dividem a
+   linha; se não cabem, cada um vai para uma linha inteira. A primária continua por último.
+   Controles em linha (contador, navegação da semana, ações de lista) ficam de fora. */
+@media (max-width:833px){
+  .actions--cta,.modal__foot{justify-content:stretch; flex-wrap:wrap; width:100%}
+  /* min-width:fit-content: a regra de toque (.btn{min-width:44px}) tira o mínimo automático, e
+     sem isto os botões encolhiam abaixo do texto em vez de quebrar a linha */
+  .actions--cta>.btn,.modal__foot>.btn{flex:1 1 0; margin-left:0; min-width:fit-content}
+  .card__foot--cta{flex-wrap:wrap}
+  .card__foot--cta>.btn:last-child{flex:1 1 100%; margin-left:0}
+}
 .between{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .hero{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:28px; align-items:center}
 .grid-2{display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:start}
