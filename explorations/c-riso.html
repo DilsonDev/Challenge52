@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exploração C · Zine em risografia — Challenge 52</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Direção C · Zine em risografia ───────────────────────────────────────────
+   Duas tintas (rosa fluorescente e azul) impressas sobre papel, com sobreposição em multiply,
+   retícula de meio-tom e registro levemente fora. Energia de fanzine de ilustrador. */
+:root{
+  --papel:#F7F1E6; --papel-2:#EFE6D6;
+  --tinta:#1F1A2E;                 /* preto-azulado de risografia */
+  --tinta-2:#4A4458;
+  --rosa:#FF48B0; --rosa-txt:#C2187A;
+  --azul:#3255E6; --azul-txt:#2643C4;
+  --amarelo:#FFE14D;
+  --display:"Bricolage Grotesque", "Arial Black", sans-serif;
+  --mono:"DM Mono", ui-monospace, monospace;
+  --ease:cubic-bezier(.2,.9,.25,1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0; color:var(--tinta); font:400 16px/1.55 var(--display); font-variation-settings:"opsz" 14; background:var(--papel);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .25 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit}
+.wrap{max-width:1220px; margin:0 auto; padding:0 32px}
+.mono{font:500 12px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase}
+.rosa{color:var(--rosa-txt)} .azul{color:var(--azul-txt)}
+
+/* retícula (meio-tom) reutilizável */
+.halftone-rosa{background-image:radial-gradient(var(--rosa) 34%, transparent 36%); background-size:9px 9px}
+.halftone-azul{background-image:radial-gradient(var(--azul) 30%, transparent 32%); background-size:7px 7px}
+
+/* topo */
+.topo{display:flex; align-items:center; gap:20px; padding:22px 0}
+.marca{position:relative; font:800 22px/1 var(--display); font-variation-settings:"opsz" 96; text-decoration:none; letter-spacing:-.03em}
+.marca span{position:relative; z-index:1}
+.marca::before{content:""; position:absolute; inset:-6px -10px; background:var(--amarelo); mix-blend-mode:multiply; transform:rotate(-2deg); border-radius:3px}
+.menu{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap}
+.menu a{font:500 13px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; text-decoration:none; padding:10px 12px; border-radius:999px; border:1.5px solid transparent}
+.menu a[aria-current]{border-color:var(--tinta); background:var(--tinta); color:var(--papel)}
+.menu a:hover:not([aria-current]){border-color:var(--tinta)}
+
+/* hero: capa do zine */
+.capa{position:relative; display:grid; grid-template-columns:1.15fr .85fr; gap:24px; padding:30px 0 10px; min-height:560px; align-items:center}
+.capa__tag{display:inline-flex; gap:10px; align-items:center; margin:0 0 16px}
+.capa__tag b{background:var(--tinta); color:var(--papel); padding:6px 10px; border-radius:999px}
+.titulo{position:relative; margin:0; font:800 clamp(72px,11.5vw,168px)/.82 var(--display); font-variation-settings:"opsz" 96; letter-spacing:-.06em; text-transform:uppercase}
+/* registro desalinhado: duas cópias em multiply, deslocadas */
+.titulo .reg{position:absolute; inset:0; mix-blend-mode:multiply; pointer-events:none}
+.titulo .reg--r{color:var(--rosa); transform:translate(5px,3px); animation:registro 5s ease-in-out infinite}
+.titulo .reg--a{color:var(--azul); transform:translate(-3px,-2px); animation:registro 5s ease-in-out infinite reverse}
+.titulo .base{color:transparent}
+@keyframes registro{50%{transform:translate(1px,0)}}
+.capa__sub{font:700 clamp(24px,2.8vw,34px)/1.1 var(--display); letter-spacing:-.02em; margin:22px 0 0; max-width:18ch}
+.capa__sub mark{background:linear-gradient(transparent 58%, var(--amarelo) 58% 92%, transparent 92%); color:inherit; padding:0 .1em}
+.capa__acoes{display:flex; gap:12px; flex-wrap:wrap; margin-top:30px}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:50px; padding:0 24px; border-radius:999px; text-decoration:none; cursor:pointer;
+  font:700 16px/1 var(--display); border:2px solid var(--tinta); background:var(--papel); color:var(--tinta); position:relative;
+  transition:transform .18s var(--ease), box-shadow .18s var(--ease); box-shadow:4px 4px 0 var(--azul)}
+.btn:hover{transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--azul)}
+.btn:active{transform:translate(3px,3px); box-shadow:0 0 0 var(--azul)}
+.btn--rosa{background:var(--rosa); box-shadow:4px 4px 0 var(--tinta)}
+.btn--rosa:hover{box-shadow:6px 6px 0 var(--tinta)}
+.btn--sm{min-height:40px; padding:0 16px; font-size:15px; box-shadow:3px 3px 0 var(--tinta)}
+.btn:focus-visible,.menu a:focus-visible,.mes:focus-visible{outline:3px solid var(--azul); outline-offset:4px}
+
+/* composição da capa: formas sobrepostas em multiply */
+.arte{position:relative; aspect-ratio:1; max-width:500px; width:100%; justify-self:end}
+.forma{position:absolute; mix-blend-mode:multiply}
+.forma--sol{inset:6% 14% 30% 10%; border-radius:50%; background:var(--rosa); animation:flutua 9s ease-in-out infinite}
+.forma--sol.halftone-rosa{background-color:transparent; inset:12% 4% 22% 22%; animation-delay:-3s}
+.forma--caixa{left:30%; top:40%; width:52%; height:46%; background:var(--azul); transform:rotate(-8deg); border-radius:6px; animation:flutua 11s ease-in-out infinite reverse}
+.forma--tri{left:4%; bottom:4%; width:44%; height:40%; clip-path:polygon(50% 0,100% 100%,0 100%); animation:flutua 8s ease-in-out infinite; animation-delay:-2s}
+.forma--risco{left:0; right:0; top:50%; height:0; border-top:3px dashed var(--tinta); transform:rotate(-14deg); mix-blend-mode:normal; opacity:.75}
+@keyframes flutua{50%{translate:0 -10px; rotate:2deg}}
+.selo{position:absolute; right:-2%; top:-2%; width:150px; height:150px; animation:girar 24s linear infinite; mix-blend-mode:normal}
+.selo text{font:500 12.5px var(--mono); letter-spacing:.2em; text-transform:uppercase; fill:var(--tinta)}
+@keyframes girar{to{transform:rotate(360deg)}}
+.selo__pct{position:absolute; right:-2%; top:-2%; width:150px; height:150px; display:grid; place-items:center; font:800 38px/1 var(--display); letter-spacing:-.04em}
+.selo__pct small{display:block; font:500 11px/1 var(--mono); letter-spacing:.08em; text-align:center; margin-top:2px}
+
+/* faixa rolante */
+.faixa{margin:46px -32px 0; background:var(--tinta); color:var(--papel); overflow:hidden; transform:rotate(-1.5deg); padding:14px 0; white-space:nowrap}
+.faixa__trilho{display:inline-flex; gap:40px; animation:rolar 40s linear infinite; font:700 22px/1 var(--display); letter-spacing:-.01em}
+.faixa__trilho span::after{content:"✺"; margin-left:40px; color:var(--rosa)}
+@keyframes rolar{to{transform:translateX(-50%)}}
+
+/* secções */
+.secao{padding:84px 0 0}
+.secao__t{display:flex; align-items:end; gap:18px; flex-wrap:wrap; margin-bottom:28px}
+.secao__t h2{margin:0; font:800 clamp(40px,5vw,64px)/.9 var(--display); font-variation-settings:"opsz" 96; letter-spacing:-.045em; text-transform:uppercase}
+.secao__t .mono{padding-bottom:6px}
+
+/* metas: cartões impressos */
+.metas{display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:26px}
+.cartao{position:relative; background:var(--papel); border:2px solid var(--tinta); border-radius:22px; padding:22px; overflow:hidden; isolation:isolate}
+.cartao::before{content:""; position:absolute; right:-40px; top:-40px; width:170px; height:170px; border-radius:50%; z-index:-1; opacity:.9}
+.cartao:nth-child(odd)::before{background-image:radial-gradient(var(--rosa) 34%, transparent 36%); background-size:9px 9px}
+.cartao:nth-child(even)::before{background-image:radial-gradient(var(--azul) 30%, transparent 32%); background-size:7px 7px}
+.cartao h3{margin:6px 0 0; font:800 30px/1 var(--display); letter-spacing:-.03em}
+.cartao__num{display:flex; align-items:baseline; gap:6px; margin:20px 0 14px; font:800 76px/.85 var(--display); letter-spacing:-.06em; font-variation-settings:"opsz" 96}
+.cartao__num small{font-size:26px; letter-spacing:-.02em; color:var(--tinta-2)}
+.barra{position:relative; height:28px; border:2px solid var(--tinta); border-radius:999px; overflow:hidden; background:var(--papel)}
+.barra i{position:absolute; inset:0 auto 0 0; width:0; background:var(--rosa); border-right:2px solid var(--tinta); animation:encher 1.3s var(--ease) .5s forwards}
+.barra i::after{content:""; position:absolute; inset:0; background-image:radial-gradient(var(--azul) 28%, transparent 30%); background-size:6px 6px; mix-blend-mode:multiply; opacity:.6}
+@keyframes encher{to{width:var(--p)}}
+.cartao__pe{display:flex; align-items:center; gap:8px; margin-top:18px; flex-wrap:wrap}
+.cartao__pe .mono{margin-right:auto}
+
+/* números como figurinhas */
+.figurinhas{display:grid; grid-template-columns:repeat(4,1fr); gap:20px}
+.figurinha{position:relative; padding:22px 20px 20px; border-radius:26px; border:2px solid var(--tinta); transform:rotate(var(--r)); transition:transform .25s var(--ease)}
+.figurinha:hover{transform:rotate(0) scale(1.04)}
+.figurinha b{display:block; font:800 64px/.9 var(--display); letter-spacing:-.05em; font-variation-settings:"opsz" 96}
+.figurinha span{display:block; margin-top:10px; font:500 13px/1.35 var(--mono); text-transform:uppercase; letter-spacing:.04em}
+.f1{background:var(--amarelo)} .f2{background:var(--rosa)} .f3{background:var(--papel)} .f4{background:#B9C6FF}
+.f3 b{color:var(--azul-txt)}
+
+/* calendário de pontos */
+.pontos{display:grid; grid-template-columns:repeat(21,1fr); gap:6px; margin-top:22px; max-width:640px}
+.pontos i{aspect-ratio:1; border-radius:50%; border:1.5px solid var(--tinta); background:var(--papel)}
+.pontos i[data-l="1"]{background:radial-gradient(var(--azul) 30%, transparent 32%) 0 0/5px 5px, var(--papel)}
+.pontos i[data-l="2"]{background:var(--azul)}
+.pontos i[data-l="3"]{background:var(--rosa)}
+
+/* meses: pôsteres */
+.meses{display:grid; grid-template-columns:repeat(4,1fr); gap:18px}
+.mes{position:relative; display:flex; flex-direction:column; justify-content:space-between; min-height:200px; padding:18px; border-radius:20px; border:2px solid var(--tinta);
+  text-decoration:none; overflow:hidden; isolation:isolate; transition:transform .25s var(--ease), box-shadow .25s var(--ease); background:var(--papel)}
+.mes:hover{transform:translate(-3px,-3px); box-shadow:6px 6px 0 var(--tinta)}
+.mes__n{font:800 84px/.8 var(--display); letter-spacing:-.06em; font-variation-settings:"opsz" 96; position:relative}
+.mes__n::after{content:attr(data-n); position:absolute; left:4px; top:3px; color:var(--rosa); mix-blend-mode:multiply; z-index:-1}
+.mes__t{font:700 19px/1.1 var(--display); letter-spacing:-.02em}
+.mes__p{font:500 12px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; margin-top:8px}
+.mes__fundo{position:absolute; left:0; bottom:0; width:var(--p); height:12px; z-index:-1}
+.mes--feito{background:var(--azul); color:var(--papel)}
+.mes--feito .mes__n::after{color:var(--rosa); mix-blend-mode:normal; opacity:.9}
+.mes--agora{background:var(--amarelo)}
+.mes--agora .mes__fundo{background:var(--rosa); border-top:2px solid var(--tinta); border-right:2px solid var(--tinta); border-top-right-radius:6px}
+.mes__fita{position:absolute; top:16px; right:-34px; transform:rotate(35deg); background:var(--tinta); color:var(--papel); padding:6px 40px; font:500 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase}
+
+/* material: páginas em duotone */
+.paginas{display:grid; grid-template-columns:repeat(3,1fr); gap:26px}
+.pagina{margin:0; position:relative; border:2px solid var(--tinta); border-radius:18px; overflow:hidden; background:var(--rosa); transform:rotate(var(--r)); transition:transform .3s var(--ease)}
+.pagina:hover{transform:rotate(0) translateY(-6px)}
+.pagina img{display:block; width:100%; aspect-ratio:1188/1440; object-fit:cover; filter:grayscale(1) contrast(1.25); mix-blend-mode:multiply; transition:mix-blend-mode .3s, filter .3s}
+.pagina:hover img{mix-blend-mode:normal; filter:none}
+.pagina figcaption{position:absolute; left:12px; bottom:12px; background:var(--papel); border:2px solid var(--tinta); border-radius:999px; padding:6px 12px; font:500 12px/1 var(--mono); text-transform:uppercase}
+
+.rodape{margin-top:96px; padding:26px 0 48px; border-top:2px solid var(--tinta)}
+
+.rv{opacity:0; translate:0 24px; animation:entrar .7s var(--ease) forwards; animation-delay:calc(var(--i,0) * 80ms + 120ms)}
+@keyframes entrar{to{opacity:1; translate:0 0}}
+
+@media (max-width:960px){
+  .capa{grid-template-columns:1fr; min-height:0}
+  .arte{justify-self:center; max-width:360px; order:-1}
+  .figurinhas{grid-template-columns:repeat(2,1fr)}
+  .meses{grid-template-columns:repeat(3,1fr)}
+  .paginas{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:600px){
+  .wrap{padding:0 18px}
+  .menu{display:none}
+  .faixa{margin:36px -18px 0}
+  .capa__acoes .btn{flex:1 1 auto}
+  .meses{grid-template-columns:repeat(2,1fr)}
+  .mes{min-height:160px}
+  .mes__n{font-size:64px}
+  .pontos{grid-template-columns:repeat(14,1fr)}
+  .cartao__pe .mono{flex:1 1 100%}
+  .cartao__pe .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topo">
+    <a class="marca" href="#"><span>CHALLENGE 52</span></a>
+    <nav class="menu" aria-label="Seções">
+      <a href="#" aria-current="page">Painel</a><a href="#">Mapa</a><a href="#">Conquistas</a><a href="#">Guia</a><a href="#">Ajustes</a>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <footer class="rodape mono">Exploração C · Zine em risografia — dados de exemplo (semana 7, nível Standard).</footer>
+</div>
+
+<script src="../data.js"></script>
+<script src="amostra.js"></script>
+<script>
+const A = window.AMOSTRA, w = A.semana(A.ATUAL), mes = A.M[w.month - 1];
+const pTotal = A.pc(A.total() / A.metaTotal());
+const palavras = w.title.split(' ');
+const destaque = palavras.length > 2 ? palavras.slice(0, -1).join(' ') + ' <mark>' + A.esc(palavras.at(-1)) + '</mark>' : A.esc(w.title);
+const faixa = A.W.slice(A.ATUAL - 1, A.ATUAL + 7).map(x => `<span>Semana ${x.n} · ${A.esc(x.title)}</span>`).join('');
+const dias = A.dias.map(v => `<i data-l="${v === 0 ? 0 : v < 5 ? 1 : v < 9 ? 2 : 3}"></i>`).join('');
+
+document.getElementById('app').innerHTML = `
+<section class="capa">
+  <div>
+    <p class="capa__tag mono rv" style="--i:0"><b>Nº ${A.pad(w.n)}</b><span>Mês ${mes.n} · ${A.esc(mes.title)}</span></p>
+    <h1 class="titulo rv" style="--i:1" aria-label="Semana ${w.n}">
+      <span class="base">Semana<br>${A.pad(w.n)}</span>
+      <span class="reg reg--r" aria-hidden="true">Semana<br>${A.pad(w.n)}</span>
+      <span class="reg reg--a" aria-hidden="true">Semana<br>${A.pad(w.n)}</span>
+    </h1>
+    <p class="capa__sub rv" style="--i:2">${destaque}</p>
+    <div class="capa__acoes rv" style="--i:3">
+      <a class="btn" href="#">Ver o mapa</a>
+      <a class="btn btn--rosa" href="#">Desenhar agora →</a>
+    </div>
+  </div>
+  <div class="arte rv" style="--i:2" role="img" aria-label="Composição gráfica; ${pTotal}% do desafio concluído">
+    <span class="forma forma--sol"></span>
+    <span class="forma forma--sol halftone-rosa"></span>
+    <span class="forma forma--caixa"></span>
+    <span class="forma forma--tri halftone-azul"></span>
+    <span class="forma forma--risco"></span>
+    <svg class="selo" viewBox="0 0 150 150" aria-hidden="true"><defs><path id="circ" d="M75,75 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"/></defs>
+      <circle cx="75" cy="75" r="72" fill="var(--papel)" stroke="var(--tinta)" stroke-width="2"/>
+      <text><textPath href="#circ">do ano concluído ✺ ${A.semanasFeitas()} de 52 semanas ✺ </textPath></text></svg>
+    <div class="selo__pct" aria-hidden="true"><div>${pTotal}%</div></div>
+  </div>
+</section>
+
+<div class="faixa" aria-hidden="true"><div class="faixa__trilho">${faixa}${faixa}</div></div>
+
+<section class="secao">
+  <div class="secao__t rv"><h2>Metas</h2><span class="mono rosa">${A.feitoSemana(w)} de ${A.metaSemana(w)} desenhos esta semana</span></div>
+  <div class="metas">
+    ${w.ex.map((e, i) => { const t = A.alvo(w, i), c = A.feito(w, i); return `
+    <article class="cartao rv" style="--i:${i}">
+      <span class="mono ${i % 2 ? 'azul' : 'rosa'}">Exercício ${i + 1} · ${A.esc(e.en)}</span>
+      <h3>${A.esc(e.name)}</h3>
+      <p class="cartao__num">${c}<small>/ ${t}</small></p>
+      <div class="barra" role="img" aria-label="${A.pc(c / t)}% da meta"><i style="--p:${A.pc(c / t)}%"></i></div>
+      <div class="cartao__pe"><span class="mono">${c >= t ? 'Meta batida ✺' : 'Faltam ' + (t - c)}</span>
+        <button class="btn btn--sm">+1</button><button class="btn btn--sm">+5</button><button class="btn btn--sm">+10</button></div>
+    </article>`; }).join('')}
+  </div>
+</section>
+
+<section class="secao">
+  <div class="secao__t rv"><h2>Placar</h2><span class="mono azul">${A.esc(A.patente)} → ${A.esc(A.proxPatente)}</span></div>
+  <div class="figurinhas">
+    <div class="figurinha f1 rv" style="--r:-2deg;--i:0"><b>${A.nf(A.total())}</b><span>desenhos feitos</span></div>
+    <div class="figurinha f2 rv" style="--r:1.5deg;--i:1"><b>${A.semanasFeitas()}/52</b><span>semanas fechadas</span></div>
+    <div class="figurinha f3 rv" style="--r:-1deg;--i:2"><b>${A.sequencia}</b><span>dias seguidos · recorde ${A.melhor}</span></div>
+    <div class="figurinha f4 rv" style="--r:2deg;--i:3"><b>${pTotal}%</b><span>do ano</span></div>
+  </div>
+  <div class="pontos rv" role="img" aria-label="Atividade das últimas 6 semanas">${dias}</div>
+</section>
+
+<section class="secao">
+  <div class="secao__t rv"><h2>12 edições</h2><span class="mono">um mês, um tema</span></div>
+  <nav class="meses" aria-label="Meses do desafio">
+    ${A.M.map((m, k) => { const p = A.pctMes(m.n), feito = A.mesFeito(m.n), agora = m.n === mes.n; return `
+    <a class="mes ${feito ? 'mes--feito' : ''} ${agora ? 'mes--agora' : ''} rv" href="#" style="--p:${A.pc(p)}%;--i:${k * .5}">
+      <span class="mes__fundo"></span>
+      ${agora ? '<span class="mes__fita" aria-hidden="true">em curso</span>' : ''}
+      <span class="mes__n" data-n="${A.pad(m.n)}">${A.pad(m.n)}</span>
+      <span><span class="mes__t" style="display:block">${A.esc(m.title)}</span>
+      <span class="mes__p" style="display:block">${feito ? 'Fechado ✺' : agora ? A.pc(p) + '% feito' : 'Semanas ' + m.first + '–' + m.last}</span></span>
+    </a>`; }).join('')}
+  </nav>
+</section>
+
+<section class="secao">
+  <div class="secao__t rv"><h2>Material</h2><span class="mono">passe o mouse para ver o original</span></div>
+  <div class="paginas">
+    ${A.paginas(w).map((src, k) => `<figure class="pagina rv" style="--r:${[-1.5, 1, -.5][k % 3]}deg;--i:${k}">
+      <img src="${src}" alt="Página de prompt ${k + 1} da semana ${w.n}" loading="lazy"><figcaption>Pág. ${k + 1}</figcaption></figure>`).join('')}
+  </div>
+</section>`;
+</script>
+</body>
+</html>

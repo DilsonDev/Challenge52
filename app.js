@@ -790,42 +790,60 @@ function viewPainel(){
   const perDay = Math.max(1, Math.ceil(restante/diasRest));
   const concluido = doneWeeks()===52;
 
-  /* Título = onde você está (era o slogan fixo "Um ano de fundamentos" a cada visita).
-     Patente saiu daqui: tem card próprio logo abaixo. Com as 52 semanas feitas, o hero
-     vira o encerramento em vez de "Continuar semana 52". */
-  const heroTexto = concluido
-    ? `<h1 class="h-2xl hero__title">Challenge 52 concluído</h1>
-       <p class="lede">${nf(total())} desenhos em 52 semanas. Patente final: ${esc(rk.name)}.</p>
-       <div class="actions actions--cta" style="margin-top:22px">
-         <button class="btn btn--neutral btn--lg" id="heroNovo">${ic('plus')} Começar outro desafio</button>
-         <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} Ver conquistas</a>
-       </div>`
-    : `<h1 class="h-2xl hero__title">Semana ${wn} de 52</h1>
-       <p class="lede">Mês ${m.n} · ${esc(m.title)}</p>
-       <div class="actions actions--cta" style="margin-top:22px">
-         <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} Ver mapa</a>
-         <a class="btn btn--lg" href="#/semana/${wn}">Continuar semana ${wn} ${ic('arrow')}</a>
-       </div>`;
+  /* Capa em risografia: o título é onde você está, com as tintas fora de registro (duas
+     cópias decorativas sobre uma base transparente; o leitor de tela ouve só o sr-only).
+     Com as 52 semanas feitas, a capa vira o encerramento em vez de "Continuar semana 52". */
+  const linhas = concluido ? ['Feito', '52/52'] : ['Semana', String(wn).padStart(2,'0')];
+  const camada = cls => `<span class="riso__reg riso__reg--${cls}" aria-hidden="true">${linhas[0]}<br>${linhas[1]}</span>`;
+  const palavras = w.title.split(' ');
+  const sub = palavras.length>2
+    ? `${esc(palavras.slice(0,-1).join(' '))} <mark>${esc(palavras.at(-1))}</mark>` : esc(w.title);
+  const heroTexto = `
+       <h1 class="riso"><span class="sr-only">${concluido?'Challenge 52 concluído':`Semana ${wn} de 52`}</span>
+         <span class="riso__base" aria-hidden="true">${linhas[0]}<br>${linhas[1]}</span>${camada('r')}${camada('a')}</h1>
+       ${concluido
+         ? `<p class="riso__sub">${nf(total())} desenhos em 52 semanas.</p>
+            <p class="riso__meta">Patente final: ${esc(rk.name)}</p>
+            <div class="actions actions--cta" style="margin-top:26px">
+              <button class="btn btn--neutral btn--lg" id="heroNovo">${ic('plus')} Começar outro desafio</button>
+              <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} Ver conquistas</a>
+            </div>`
+         : `<p class="riso__sub">${sub}</p>
+            <p class="riso__meta">Mês ${m.n} · ${esc(m.title)}</p>
+            <div class="actions actions--cta" style="margin-top:26px">
+              <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} Ver mapa</a>
+              <a class="btn btn--lg" href="#/semana/${wn}">Continuar semana ${wn} ${ic('arrow')}</a>
+            </div>`}`;
+  /* Composição: formas em sobreposição de tinta e um selo giratório com o percentual do ano. */
+  const arte = `<div class="arte" role="img" aria-label="${pc(p)}% do desafio concluído">
+      <span class="arte__f arte__sol"></span><span class="arte__f arte__sol2"></span>
+      <span class="arte__f arte__caixa"></span><span class="arte__f arte__tri"></span>
+      <span class="arte__f arte__risco"></span>
+      <div class="selo" aria-hidden="true">
+        <svg viewBox="0 0 150 150"><defs><path id="seloCirc" d="M75,75 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"/></defs>
+          <circle cx="75" cy="75" r="72"/>
+          <text><textPath href="#seloCirc">do desafio ✺ ${doneWeeks()} de 52 semanas ✺ </textPath></text></svg>
+        <span class="selo__pct">${pc(p)}%</span>
+      </div>
+    </div>`;
+  const proximas = WEEKS.slice(wn-1, wn+7).map(x=>`<span>Semana ${x.n} · ${esc(x.title)}</span>`).join('');
 
   return `<div class="stack">
 
-  <section class="card rv">
-    <div class="card__body hero">
-      <div>
-        <div class="gap-6 row">
-          <button class="pill pill--action" id="heroChallenge"
-            aria-label="Desafio ${esc(S.name)}. Trocar de desafio ou sair">
-            ${ic('layers',14)} ${esc(S.name)} ${ic('down',12)}</button>
-          <span class="pill pill--neutral">${ic('target',14)} Nível ${LEVELS[lvIdx()].label}</span>
-        </div>
-        ${heroTexto}
+  <section class="capa rv">
+    <div>
+      <div class="capa__tag">
+        <button class="pill pill--action" id="heroChallenge"
+          aria-label="Desafio ${esc(S.name)}. Trocar de desafio ou sair">
+          ${ic('layers',14)} ${esc(S.name)} ${ic('down',12)}</button>
+        <span class="pill pill--neutral">${ic('target',14)} Nível ${LEVELS[lvIdx()].label}</span>
       </div>
-      <div class="ringwrap">${ring(p)}
-        <div><b class="h-md ring__pct">${pc(p)}%</b>
-          <span class="t-xs caption">do desafio</span></div>
-      </div>
+      ${heroTexto}
     </div>
+    ${arte}
   </section>
+
+  ${proximas?`<div class="faixa" aria-hidden="true"><div class="faixa__trilho">${proximas}${proximas}</div></div>`:''}
 
   <section class="stats rv" style="--i:1">
     <div class="stat"><b><span data-up="${doneWeeks()}">0</span><small>/52</small></b><span>Semanas fechadas</span></div>
