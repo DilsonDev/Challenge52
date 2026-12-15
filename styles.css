@@ -224,8 +224,36 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
      sem isto os botões encolhiam abaixo do texto em vez de quebrar a linha */
   .actions--cta>.btn,.modal__foot>.btn{flex:1 1 0; margin-left:0; min-width:fit-content}
   .card__foot--cta{flex-wrap:wrap}
-  .card__foot--cta>.btn:last-child{flex:1 1 100%; margin-left:0}
+  .card__foot--cta>.btn:last-child,.between--cta>.btn:last-child{flex:1 1 100%; margin-left:0}
+  /* controle segmentado ocupa a linha, segmentos iguais */
+  .segmented--fill{display:flex; width:100%}
+  /* barra de progresso do mês: linha inteira, abaixo do título */
+  .monthsec__prog{flex:1 1 100%}
+  .monthsec__bar{flex:1}
+  /* Meus desafios: ações descem para baixo de tudo e ocupam a largura; a lixeira fica quadrada */
+  .chrow{flex-wrap:wrap}
+  .chrow__acoes{flex:1 1 100%; margin-left:0}
+  .chrow__acoes>.btn:not(.btn--icon){flex:1}
 }
+/* 6 durações não cabem numa linha abaixo de ~520px (saíam da tela): viram 2 linhas de 3 */
+@media (max-width:520px){
+  #timerPresets{display:grid; grid-template-columns:repeat(3,1fr)}
+  #timerPresets button{padding:0 6px}
+}
+.monthsec__bar{width:120px}
+@media (max-width:833px){.monthsec__bar{width:auto}}
+
+/* ══════════════════ estado vazio (ContentUnavailableView) ══════════════════ */
+.empty{display:flex; flex-direction:column; align-items:center; text-align:center; padding:36px 20px}
+.stack>.empty,.stack>.rv>.empty{background:var(--bg-elevated); border-radius:var(--r-card)}
+.card__body>.empty{padding:14px 4px 6px}
+.empty__ico{width:56px; height:56px; border-radius:50%; display:grid; place-items:center;
+  background:var(--bg-fill); color:var(--label-2)}
+.empty__t{margin:14px 0 0; font-size:var(--fs-title3); line-height:var(--lh-title3); font-weight:600;
+  color:var(--label); letter-spacing:-.01em}
+.empty__d{margin:6px 0 0; max-width:44ch; font-size:var(--fs-subhead); line-height:var(--lh-subhead);
+  color:var(--label-2)}
+.empty__acao{margin-top:20px; justify-content:center; width:100%}
 .between{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .hero{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:28px; align-items:center}
 .grid-2{display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:start}

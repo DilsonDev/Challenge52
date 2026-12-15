@@ -337,6 +337,14 @@ const $  = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc  = v => Math.round(v*100);
+/* Estado vazio no padrão ContentUnavailableView do iOS: diz o que falta e o próximo passo.
+   O título é <p>, não heading, para não quebrar a hierarquia h1 → h2 → h3 da tela. */
+const vazio = ({icone, titulo, texto, acao='', attrs=''}) => `<div class="empty" ${attrs}>
+    <span class="empty__ico" aria-hidden="true">${ic(icone,26)}</span>
+    <p class="empty__t">${titulo}</p>
+    <p class="empty__d">${texto}</p>
+    ${acao?`<div class="actions actions--cta empty__acao">${acao}</div>`:''}
+  </div>`;
 const nf  = v => v.toLocaleString('pt-BR');
 
 function ring(pctv, size=152, sw=12){
@@ -727,7 +735,8 @@ function paintChallenges(el){
   const naJanela = el.id==='chList';
   const list=challengeList();
   if(!list.length){
-    el.innerHTML=`<p class="m-0 t-sm caption">Nenhum desafio ainda. Crie o primeiro abaixo.</p>`;
+    el.innerHTML=vazio({ icone:'layers', titulo:'Nenhum desafio',
+      texto:'Crie um desafio para escolher o nível e começar a registrar seus desenhos.' });
     return;
   }
   el.innerHTML=`<div class="chlist">${list.map(c=>{
@@ -743,7 +752,7 @@ function paintChallenges(el){
           <span class="pill pill--neutral">semana ${wn} · ${dw}/52 fechadas</span>
         </div>
       </div>
-      <div class="gap-6 actions">
+      <div class="gap-6 actions chrow__acoes">
         ${on?`<button class="btn btn--neutral btn--sm" data-leave="1" aria-label="Sair de ${esc(c.name)}">Sair</button>`
             :`<button class="btn btn--secondary btn--sm" data-act="${c.id}" aria-label="Ativar ${esc(c.name)}">Ativar</button>`}
         <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-del="${c.id}"
@@ -880,13 +889,7 @@ function viewPainel(){
           ${st.cur>0?`<span class="pill pill--warning"><span class="flicker">${ic('flame',14)}</span> ${st.cur} dia${st.cur>1?'s':''}</span>`:''}
         </div>
         <div class="card__body">
-          ${heatmap()}
-          <div class="between" style="margin-top:12px">
-            <span class="t-xs caption">Cada quadrado é um dia</span>
-            <span class="heatkey" aria-hidden="true">menos
-              <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
-            mais</span>
-          </div>
+          ${heatmapOuVazio(wn)}
         </div>
       </section>
 
@@ -905,7 +908,7 @@ function viewPainel(){
   </div>
 
   <section class="rv" style="--i:6">
-    <div class="between" style="margin-bottom:14px">
+    <div class="between between--cta" style="margin-bottom:14px">
       <div><p class="eyebrow">A jornada</p><h2 class="h-sm">12 meses temáticos</h2></div>
       <a class="btn btn--ghost btn--sm" href="#/mapa">Ver todas as semanas ${ic('arrow',16)}</a>
     </div>
@@ -926,6 +929,22 @@ function viewPainel(){
   </div>`;
 }
 
+/* Sem nenhum dia com registro nos 6 meses, 188 quadrados cinza não dizem nada: mostra o que falta. */
+function heatmapOuVazio(wn){
+  const desde=new Date(); desde.setDate(desde.getDate()-188);
+  const recente=Object.entries(S.log).some(([k,v])=>v>0 && k>=iso(desde));
+  if(!recente) return vazio({ icone:'calendar',
+    titulo: total() ? 'Nenhum registro nos últimos 6 meses' : 'Nenhum dia registrado',
+    texto: `Cada dia em que você registra desenhos acende um quadrado aqui. `+
+           `Comece pela semana ${wn}.` });
+  return `${heatmap()}
+    <div class="between" style="margin-top:12px">
+      <span class="t-xs caption">Cada quadrado é um dia</span>
+      <span class="heatkey" aria-hidden="true">menos
+        <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
+      mais</span>
+    </div>`;
+}
 function heatmap(){
   const cells=[], end=new Date(); end.setHours(12,0,0,0);
   const start=new Date(end); start.setDate(start.getDate()-181);
@@ -956,12 +975,22 @@ function viewMapa(){
     <p class="eyebrow">Mapa do desafio</p>
     <h1 class="h-xl">52 semanas, 12 territórios</h1>
     <p class="lede lede--full">${doneWeeks()} de 52 semanas concluídas. Clique em qualquer semana para abrir o material.</p>
-    <div class="segmented" id="filters" style="margin-top:18px" role="radiogroup" aria-label="Filtrar semanas">
+    <div class="segmented segmented--fill" id="filters" style="margin-top:18px" role="radiogroup" aria-label="Filtrar semanas">
       <button data-f="all" role="radio" aria-checked="true">Todas</button>
       <button data-f="open" role="radio" aria-checked="false">Em aberto</button>
       <button data-f="done" role="radio" aria-checked="false">Concluídas</button>
     </div>
   </header>
+
+  ${vazio({ icone:'check', titulo:'Nenhuma semana concluída',
+      texto:`Uma semana conta como concluída quando todas as metas dela são batidas no nível `+
+            `${LEVELS[lvIdx()].label}. A próxima é a semana ${nowWeek()}.`,
+      acao:`<a class="btn" href="#/semana/${nowWeek()}">Abrir semana ${nowWeek()} ${ic('arrow',18)}</a>`,
+      attrs:'data-vazio="done" hidden' })}
+  ${vazio({ icone:'trophy', titulo:'Nenhuma semana em aberto',
+      texto:'Você concluiu as 52 semanas do desafio.',
+      acao:`<a class="btn" href="#/conquistas">Ver conquistas ${ic('arrow',18)}</a>`,
+      attrs:'data-vazio="open" hidden' })}
 
   ${MONTHS.map((m,mi)=>{
     const ws=WEEKS.filter(w=>w.month===m.n), p=monthPct(m.n), done=monthDone(m.n);
@@ -975,10 +1004,10 @@ function viewMapa(){
               <p class="m-0 t-sm caption">${esc(m.en)} · semanas ${m.first}–${m.last}</p>
             </div>
           </div>
-          <div class="gap-10 row">
+          <div class="gap-10 row monthsec__prog">
             ${done?`<span class="pill pill--success">${ic('check',14)} Mês completo</span>`
                   :`<span class="pill pill--primary">${pc(p)}%</span>`}
-            <div style="width:120px">${bar(p, done?'fill--success':'', 'track--sm')}</div>
+            <div class="monthsec__bar">${bar(p, done?'fill--success':'', 'track--sm')}</div>
           </div>
         </div>
         <p class="t-sm caption" style="margin:12px 0 0">${esc(m.desc)}</p>
@@ -1165,6 +1194,10 @@ function viewConquistas(){
     <div class="stat"><b data-up="${S.spins||0}">0</b><span>Giros da roleta</span></div>
   </section>
 
+  ${unlocked ? '' : `<div class="rv" style="--i:1.5">${vazio({ icone:'trophy', titulo:'Nenhuma conquista ainda',
+      texto:'A primeira, Primeiro traço, sai com o primeiro desenho registrado. As outras estão logo abaixo.',
+      acao:`<a class="btn" href="#/semana/${nowWeek()}">Abrir semana ${nowWeek()} ${ic('arrow',18)}</a>` })}</div>`}
+
   <div class="badges">
     ${BADGES.map((b,i)=>{const got2=S.badges[b.id];
       return `<article class="badge ${got2?'badge--got':'badge--locked'} rv" style="--i:${2+i*0.2}">
@@ -1316,7 +1349,7 @@ function viewAjustes(){
         <div><h2 class="h-xs">Desafios</h2>
           <p class="m-0 t-xs caption">${challengeList().length} aberto${challengeList().length>1?'s':''} · o ativo recebe os registros</p></div>
       </div>
-      <div class="actions">
+      <div class="actions actions--cta">
         <button class="btn btn--secondary btn--sm" id="newChallengeBtn">${ic('plus',16)} Novo desafio</button>
       </div>
     </div>
@@ -1517,6 +1550,8 @@ function aplicarFiltroMapa(f){
   $$('#filters button').forEach(x=>x.setAttribute('aria-checked', String(x.dataset.f===f)));
   $$('.wk[data-state]').forEach(w=>{ w.hidden = !(f==='all'||w.dataset.state===f); });
   $$('.monthsec').forEach(sec=>{ sec.hidden = !$$('.wk[data-state]',sec).some(w=>!w.hidden); });
+  const nenhuma = !$$('.wk[data-state]').some(w=>!w.hidden);
+  $$('[data-vazio]').forEach(v=>{ v.hidden = !(nenhuma && v.dataset.vazio===f); });
 }
 function bindMapa(){
   $$('#filters button').forEach(b=>b.addEventListener('click',()=>aplicarFiltroMapa(b.dataset.f)));
