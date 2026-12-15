@@ -405,6 +405,10 @@ main{max-width:1060px; margin:0 auto; padding:28px var(--gutter) 64px}
 .stat>span{display:block; font:500 11.5px/1.35 var(--mono); letter-spacing:.05em; text-transform:uppercase;
   color:var(--ink-fixed); margin-top:10px}
 .stat--hl b{color:#2643C4}
+/* valor em palavras (nome da patente): o tamanho dos números (44px) estourava a figurinha.
+   Escala com a largura dela (cqi), de 18px a 28px. 15cqi deixa 7px de folga no pior nome; 16cqi deixava 2px. */
+.stat{container-type:inline-size}
+.stat b.h-xs{font-size:clamp(18px, 15cqi, 28px); line-height:1.1; letter-spacing:-.03em; overflow-wrap:break-word}
 
 /* ══════════════════ semanas / meses ══════════════════ */
 .monthsec{display:flex; flex-direction:column; gap:16px}
