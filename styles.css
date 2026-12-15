@@ -714,7 +714,9 @@ kbd{font:500 11px/1 var(--mono); padding:3px 6px; border-radius:6px; border:1.5p
 @keyframes girar{to{transform:rotate(360deg)}}
 
 /* faixa rolante com as próximas semanas */
-.faixa{margin:4px calc(var(--gutter) * -1) 0; background:var(--ink); color:var(--papel); overflow:hidden;
+/* de ponta a ponta da janela, fora da coluna do conteúdo. 40px a mais porque a faixa é
+   inclinada: na largura exata os cantos deixariam frestas. O html corta o excesso (overflow-x:clip). */
+.faixa{width:calc(100vw + 40px); margin:4px 0 0 calc(50% - 50vw - 20px); background:var(--ink); color:var(--papel); overflow:hidden;
   transform:rotate(-1.4deg); padding:13px 0; white-space:nowrap}
 .faixa__trilho{display:inline-flex; gap:38px; animation:rolar 46s linear infinite; font-size:20px; font-weight:700; letter-spacing:-.015em}
 .faixa__trilho span::after{content:"✺"; margin-left:38px; color:var(--rosa)}
