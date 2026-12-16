@@ -891,9 +891,6 @@ function viewPainel(){
     <div class="card__body hero">
       <div>
         <div class="gap-6 row">
-          <button class="pill pill--action" id="heroChallenge"
-            aria-label="Desafio ${esc(S.name)}. Trocar de desafio ou sair">
-            ${ic('layers',14)} ${esc(S.name)} ${ic('down',12)}</button>
           <span class="pill pill--neutral">${ic('target',14)} Nível ${LEVELS[lvIdx()].label}</span>
         </div>
         ${heroTexto}
@@ -1605,7 +1602,6 @@ function bindPainel(){
   animateRing();
   $$('[data-up]').forEach(el=>countUp(el, Number(el.dataset.up)));
 
-  const hc=$('#heroChallenge'); hc && hc.addEventListener('click',openChallenges);
   const hn=$('#heroNovo'); hn && hn.addEventListener('click',openOnboard);
   $$('[data-jump]').forEach(a=>a.addEventListener('click',()=>{
     const id=a.dataset.jump;
@@ -2094,7 +2090,10 @@ function buildChrome(){
     `<a href="#/${r}" data-route="${r}"><span class="navi">${ic(icon,24)}</span><span class="navl">${label}</span></a>`;
   $('#nav').innerHTML = NAV.map(item).join('');
   $('#tabbar').innerHTML = NAV.map(item).join('');
+  // único ponto de troca de desafio (o destaque do painel tinha um segundo, que abria a mesma
+  // janela). O nome visível abre o rótulo acessível, para o comando de voz casar (WCAG 2.5.3).
   $('#btnChallenges').innerHTML = ic('layers',18)+' <span>'+esc(S?S.name:'Desafios')+'</span>';
+  $('#btnChallenges').setAttribute('aria-label', S ? `${S.name}: desafio ativo. Trocar de desafio ou sair` : 'Meus desafios');
   paintTimerChip();                         // preserva o estado "rodando" ao reconstruir o chrome
   document.body.classList.toggle('keys-off', DB.keys===false);   // esconde a dica de atalhos
   $('#chX').innerHTML = ic('x',18);
