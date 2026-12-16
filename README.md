@@ -7,14 +7,14 @@ Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.mater
 vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
 dos tokens do `material-web`.
 
-- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Lobster pink `#DB5461`
-  (primária), Peach fuzz `#FFD3BA` (contêiner primário, valor exato no claro), Granite `#4E6151`
-  (secundária e base dos neutros), Muted olive `#9EBD6E` (terciária) e Shamrock `#169873`
-  (sucesso, papel que o M3 não tem). Os tons foram gerados como no M3 (mesmo matiz, tom = L\* do
-  CIELAB, uma aproximação do HCT), com croma reduzido nos contêineres. Lobster pink com texto
-  branco dá 3,9:1; por isso botões e texto usam `#BF3A4B` no claro e `#FFB3B4` no escuro. O
-  vermelho de erro foi separado da primária: mais escuro no claro (`#93000B`) e puxado para o
-  laranja no escuro (`#FF816B`). As cores exatas ficam na marca, no ícone do site e no confete.
+- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Peach fuzz `#FFD3BA`
+  (primária), Muted olive `#9EBD6E` (secundária), Lobster pink `#DB5461` (terciária), Granite
+  `#4E6151` (base dos neutros) e Shamrock `#169873` (sucesso, papel que o M3 não tem). Os tons
+  foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, uma aproximação do HCT), com croma
+  reduzido nos contêineres. O Peach fuzz é claro demais para botão e barra no tema claro (1,4:1
+  com o fundo): lá ele entra exato no contêiner (destaque do painel, marca, ícone do site) e
+  botões e barras usam o mesmo matiz escurecido, `#8B4F28`. No tema escuro, a primária é o
+  Peach fuzz exato, com texto marrom-escuro. Erro: vermelho de referência do M3.
 - **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
   com tracking por estilo.
 - **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
@@ -130,7 +130,7 @@ Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
 - **Foco** usa `outline` de 3px na cor `secondary`, com offset; branco sobre o visor de prompts.
 - **Contraste** — todos os pares de texto da paleta foram medidos nos dois temas e passam AA
-  (menor: 4,62:1, primária sobre `surface-container` no claro).
+  (menor: 4,71:1, primária sobre `primary-container` no claro).
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.
