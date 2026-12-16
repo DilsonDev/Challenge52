@@ -5,11 +5,10 @@
    Fonte dos valores: os arquivos de tokens do Material 3 no Jetpack Compose
    (androidx-main, material3/tokens) e os tokens do material-web. Onde o token não
    foi encontrado, o comentário diz.
-   · Cor: paleta própria — Peach fuzz #FFD3BA (primária: valor exato no contêiner do claro e na
-     própria primária do escuro; no claro, botões e barras usam o mesmo matiz escurecido,
-     #8B4F28, porque o pêssego dá 1,4:1 com o fundo), Muted olive #9EBD6E (secundária), Lobster
-     pink #DB5461 (terciária), Granite #4E6151 (base dos neutros) e Shamrock #169873 (sucesso).
-     Erro: vermelho de referência do M3. Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
+   · Cor: paleta própria — Space Indigo #2D3047 (primária no claro, exata; base dos neutros),
+     Lavender #E3DFFF (contêiner primário no claro e primária no escuro, exata), Thistle #D3C0CD
+     (contêiner secundário no claro, exato), Rosy Taupe #B19994 e Dusty Taupe #937666
+     (terciária). Sucesso: verde fora da paleta, dessaturado para combinar. Erro: vermelho do M3. Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
      croma reduzido nos contêineres. Erro segue o vermelho de referência do M3.
    · Tipo: Roboto Flex (Google Fonts), escala do M3: display, headline, title, body, label.
    · Forma: escala de cantos 4 / 8 / 12 / 16 / 20 / 28 / 32 / 48 / cheio.
@@ -21,34 +20,34 @@
 
 :root{
   /* ── Cor · esquema claro ── */
-  --primary:#8B4F28;              --on-primary:#FFFFFF;
-  --primary-container:#FFD3BA;    --on-primary-container:#2D1600;
-  --secondary:#4B6724;
-  --secondary-container:#D5EAB2;  --on-secondary-container:#171E00;
-  --tertiary:#BF3A4B;
-  --tertiary-container:#FFDAD9;   --on-tertiary-container:#40000A;
+  --primary:#2D3047;              --on-primary:#FFFFFF;
+  --primary-container:#E3DFFF;    --on-primary-container:#2D3047;
+  --secondary:#73556B;
+  --secondary-container:#D3C0CD;  --on-secondary-container:#2C1326;
+  --tertiary:#7D553E;
+  --tertiary-container:#FFDAD3;   --on-tertiary-container:#2E1500;
   --error:#B3261E;                --on-error:#FFFFFF;
   --error-container:#F9DEDC;      --on-error-container:#410E0B;
-  --surface:#F4FBF5;
-  --surface-dim:#D5DCD6;          --surface-bright:#F4FBF5;
+  --surface:#F9F9FF;
+  --surface-dim:#D9D9E1;          --surface-bright:#F9F9FF;
   --surface-container-lowest:#FFFFFF;
-  --surface-container-low:#EEF5EF;
-  --surface-container:#E9F0EA;
-  --surface-container-high:#E3EAE4;
-  --surface-container-highest:#DDE4DE;
-  --on-surface:#181D19;           --on-surface-variant:#3E4A40;
-  --outline:#6E7A70;              --outline-variant:#BCCABE;
-  --inverse-surface:#2C322D;      --inverse-on-surface:#ECF2EC;
-  --inverse-primary:#FFD3BA;
+  --surface-container-low:#F3F3FB;
+  --surface-container:#EDEDF7;
+  --surface-container-high:#E7E7F1;
+  --surface-container-highest:#E1E2EB;
+  --on-surface:#1A1B23;           --on-surface-variant:#454652;
+  --outline:#757684;              --outline-variant:#C5C5D4;
+  --inverse-surface:#2F3037;      --inverse-on-surface:#F0F0F8;
+  --inverse-primary:#E3DFFF;
   --scrim:#000000;
   /* sucesso: tons do Shamrock (o M3 não tem papel de sucesso) */
-  --success:#006C50;              --on-success:#FFFFFF;
-  --success-container:#ACF1D5;    --on-success-container:#002116;
+  --success:#266A53;              --on-success:#FFFFFF;
+  --success-container:#BDEDD9;    --on-success-container:#002116;
 
   /* a paleta nos valores exatos, onde contraste de texto não depende dela: marca (logotipo é
      exceção do WCAG 1.4.3) e confete — Shamrock, Lobster pink, Peach fuzz, Muted olive, Granite */
-  --brand-peach:#FFD3BA; --on-brand-peach:#2D1600;
-  --fx-1:#FFD3BA; --fx-2:#DB5461; --fx-3:#9EBD6E; --fx-4:#169873; --fx-5:#4E6151; --fx-6:#8B4F28;
+  --brand-bg:#2D3047; --brand-fg:#E3DFFF;      /* Space Indigo com Lavender (10:1) */
+  --fx-1:#2D3047; --fx-2:#E3DFFF; --fx-3:#D3C0CD; --fx-4:#B19994; --fx-5:#937666; --fx-6:#266A53;
 
   /* ── Tipo (TypeScaleTokens: tamanho / altura de linha / peso / tracking) ── */
   --font:"Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -113,29 +112,30 @@
 
 .dark{
   /* ── Cor · esquema escuro ── */
-  --primary:#FFD3BA;              --on-primary:#3F1C00;
-  --primary-container:#6C3917;    --on-primary-container:#FFD3BA;
-  --secondary:#B4D087;
-  --secondary-container:#3A4D1E;  --on-secondary-container:#D5EAB2;
-  --tertiary:#FFB3B4;
-  --tertiary-container:#792E34;   --on-tertiary-container:#FFDAD9;
+  --primary:#E3DFFF;              --on-primary:#2D3047;
+  --primary-container:#404564;    --on-primary-container:#E3DFFF;
+  --secondary:#D3C0CD;
+  --secondary-container:#564050;  --on-secondary-container:#F6DBEE;
+  --tertiary:#E5BEB5;
+  --tertiary-container:#5F402D;   --on-tertiary-container:#FFDAD3;
   --error:#F2B8B5;                --on-error:#601410;
   --error-container:#8C1D18;      --on-error-container:#F9DEDC;
-  --surface:#0F1510;
-  --surface-dim:#0F1510;          --surface-bright:#353B36;
-  --surface-container-lowest:#081009;
-  --surface-container-low:#181D19;
-  --surface-container:#1C211D;
-  --surface-container-high:#262B27;
-  --surface-container-highest:#313631;
-  --on-surface:#DDE4DE;           --on-surface-variant:#BCCABE;
-  --outline:#879489;              --outline-variant:#3E4A40;
-  --inverse-surface:#DDE4DE;      --inverse-on-surface:#2C322D;
-  --inverse-primary:#8B4F28;
-  --success:#59DCB0;              --on-success:#003828;
-  --success-container:#00513B;    --on-success-container:#ACF1D5;
+  --surface:#131319;
+  --surface-dim:#131319;          --surface-bright:#38393F;
+  --surface-container-lowest:#0D0E14;
+  --surface-container-low:#1B1B22;
+  --surface-container:#1F1F26;
+  --surface-container-high:#292931;
+  --surface-container-highest:#34343C;
+  --on-surface:#E1E2EB;           --on-surface-variant:#C5C5D4;
+  --outline:#8F909E;              --outline-variant:#454652;
+  --inverse-surface:#E1E2EB;      --inverse-on-surface:#2F3037;
+  --inverse-primary:#2D3047;
+  --success:#90D4B9;              --on-success:#003828;
+  --success-container:#1E4F3E;    --on-success-container:#BDEDD9;
   --contorno-bg:var(--surface-container-highest);
-  --fx-6:#FFB68A;
+  --brand-bg:#E3DFFF; --brand-fg:#2D3047;      /* no escuro a marca inverte, como a primária */
+  --fx-1:#E3DFFF; --fx-2:#8B8FB8; --fx-6:#90D4B9;
 }
 
 /* ══════════════════ base ══════════════════ */
@@ -241,7 +241,7 @@ button{font-family:inherit}
 .topbar--scrolled{background:var(--surface-container)}
 .brand{display:flex; align-items:center; gap:12px; color:var(--on-surface); min-height:48px}
 .brand__mark{width:40px; height:40px; display:grid; place-items:center; border-radius:var(--shape-m);
-  background:var(--brand-peach); color:var(--on-brand-peach); font:700 14px/1 var(--font); letter-spacing:0;
+  background:var(--brand-bg); color:var(--brand-fg); font:700 14px/1 var(--font); letter-spacing:0;
   transition:border-radius var(--spring-fast-d) var(--spring-fast)}
 .brand:hover .brand__mark{border-radius:var(--shape-l-plus)}
 .brand__txt b{display:block; font:var(--title-m); letter-spacing:var(--title-m-t)}
@@ -432,7 +432,6 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .joined .btn:first-child{border-radius:20px var(--shape-s) var(--shape-s) 20px}
 .joined .btn:last-child{border-radius:var(--shape-s) 20px 20px var(--shape-s)}
 .joined .btn:active{border-radius:var(--shape-xs)}
-.joined .btn--success{color:var(--success)}
 
 /* ══════════════════ botão segmentado ══════════════════
    40px, contorno outline, extremos redondos. Selecionado: secondary-container + ✓.
@@ -532,8 +531,9 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .stat b small{font:var(--title-m); color:var(--on-surface-variant)}
 .stat>span{display:block; font:var(--label-m); letter-spacing:var(--label-m-t);
   color:var(--on-surface-variant); margin-top:2px}
-/* sequência ativa: na cor principal */
-.stat--hl b{color:var(--primary)}
+/* sequência ativa: terciária (Dusty Taupe); com a primária Space Indigo, quase preta, o
+   destaque se confundia com o texto comum */
+.stat--hl b{color:var(--tertiary)}
 /* número de texto (nome da patente): o 28px dos números não cabe — "Rabiscador" invadia a coluna
    vizinha. Title large, quebra de linha permitida e hifenização como último recurso. */
 .stat{min-width:0}

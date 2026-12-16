@@ -7,14 +7,14 @@ Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.mater
 vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
 dos tokens do `material-web`.
 
-- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Peach fuzz `#FFD3BA`
-  (primária), Muted olive `#9EBD6E` (secundária), Lobster pink `#DB5461` (terciária), Granite
-  `#4E6151` (base dos neutros) e Shamrock `#169873` (sucesso, papel que o M3 não tem). Os tons
-  foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, uma aproximação do HCT), com croma
-  reduzido nos contêineres. O Peach fuzz é claro demais para botão e barra no tema claro (1,4:1
-  com o fundo): lá ele entra exato no contêiner (destaque do painel, marca, ícone do site) e
-  botões e barras usam o mesmo matiz escurecido, `#8B4F28`. No tema escuro, a primária é o
-  Peach fuzz exato, com texto marrom-escuro. Erro: vermelho de referência do M3.
+- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Space Indigo `#2D3047`
+  (primária no claro, exata, 12,9:1 com branco; base dos neutros), Lavender `#E3DFFF` (contêiner
+  primário no claro e primária no escuro, exata), Thistle `#D3C0CD` (contêiner secundário no claro,
+  exato: indicador da navegação, grupo de botões, trilha das barras), Rosy Taupe `#B19994` e Dusty
+  Taupe `#937666` (terciária: rótulos de destaque e sequência ativa). A paleta não tem verde: metas
+  batidas usam um verde dessaturado fora dela, para não perder o sinal de "concluído". Os tons
+  intermediários foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, aproximação do HCT).
+  Erro: vermelho de referência do M3.
 - **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
   com tracking por estilo.
 - **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
@@ -130,7 +130,7 @@ Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
 - **Foco** usa `outline` de 3px na cor `secondary`, com offset; branco sobre o visor de prompts.
 - **Contraste** — todos os pares de texto da paleta foram medidos nos dois temas e passam AA
-  (menor: 4,71:1, primária sobre `primary-container` no claro).
+  (menor: 5,57:1, terciária sobre `surface-container` no claro).
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.
