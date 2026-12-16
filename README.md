@@ -7,14 +7,15 @@ Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.mater
 vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
 dos tokens do `material-web`.
 
-- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Steel Azure `#054A91`
-  (primária no claro, exata, 8,8:1 com branco), Wisteria Blue `#81A4CD` (primária no escuro,
-  exata), Steel Blue `#3E7CB1` (matiz da secundária: indicador da navegação, grupo de botões,
-  trilha das barras), Alice Blue `#DBE4EE` (base dos neutros) e Harvest Orange `#F17300`
-  (terciária: rótulos de destaque e sequência ativa; exata no escuro, `#AC5000` no claro, porque o
-  laranja dá 2,9:1 com o fundo branco). A paleta não tem verde: metas batidas usam um verde
-  dessaturado fora dela. Os tons intermediários foram gerados como no M3 (mesmo matiz, tom = L\*
-  do CIELAB, aproximação do HCT). Erro: vermelho de referência do M3.
+- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Mauve Shadow `#774C60`
+  (primária no claro, exata, 7:1 com branco), Almond Silk `#EACDC2` (contêiner primário no claro e
+  primária no escuro, exata), Midnight Violet `#372549` (texto sobre o contêiner no claro,
+  contêiner no escuro, marca e matiz da secundária), Shadow Grey `#1A1423` (base dos neutros;
+  fundo exato do escuro e cor do texto no claro) e Dusty Mauve `#B75D69` (matiz da terciária:
+  rótulos de destaque e sequência ativa; dá 4,4:1 com branco, por isso entra escurecido no claro e
+  clareado no escuro). A paleta não tem verde: metas batidas usam um verde dessaturado fora dela.
+  Os tons intermediários foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, aproximação
+  do HCT). Erro: vermelho de referência do M3.
 - **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
   com tracking por estilo.
 - **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
@@ -130,7 +131,7 @@ Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
 - **Foco** usa `outline` de 3px na cor `secondary`, com offset; branco sobre o visor de prompts.
 - **Contraste** — todos os pares de texto da paleta foram medidos nos dois temas e passam AA
-  (menor: 4,64:1, terciária sobre `surface-container` no claro).
+  (menor: 4,69:1, primária sobre `primary-container` no claro).
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.
