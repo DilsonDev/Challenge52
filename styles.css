@@ -515,6 +515,13 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .stat>span{display:block; font:var(--label-m); letter-spacing:var(--label-m-t);
   color:var(--on-surface-variant); margin-top:2px}
 .stat--hl b{color:var(--primary)}
+/* número de texto (nome da patente): o 28px dos números não cabe — "Rabiscador" invadia a coluna
+   vizinha. Title large, quebra de linha permitida e hifenização como último recurso. */
+.stat{min-width:0}
+/* Title medium (16px): a coluna tem ~130px úteis e "Construtor" precisa caber inteiro, sem hífen.
+   Palavra só quebra ao meio se nem assim couber. */
+.stat--texto b{font:var(--title-m); letter-spacing:var(--title-m-t); overflow-wrap:break-word;
+  padding-top:6px; min-height:36px}
 
 /* ══════════════════ semanas / meses ══════════════════ */
 .monthsec{display:flex; flex-direction:column; gap:16px}

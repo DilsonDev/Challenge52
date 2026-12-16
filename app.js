@@ -1276,7 +1276,7 @@ function viewConquistas(){
 
   <section class="stats rv" style="--i:1">
     <div class="stat stat--hl"><b data-up="${rk.xp}">0</b><span>XP total</span></div>
-    <div class="stat"><b class="h-xs" style="font-weight:600">${esc(rk.name)}</b><span>Patente ${rk.i+1}/${RANKS.length}</span></div>
+    <div class="stat stat--texto"><b>${esc(rk.name)}</b><span>Patente ${rk.i+1}/${RANKS.length}</span></div>
     <div class="stat"><b data-up="${st.best}">0</b><span>Melhor sequência</span></div>
     <div class="stat"><b data-up="${S.timerUses||0}">0</b><span>Usos do cronômetro</span></div>
     <div class="stat"><b data-up="${S.spins||0}">0</b><span>Giros da roleta</span></div>
