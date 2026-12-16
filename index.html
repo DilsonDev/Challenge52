@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F9F9F9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E1E20">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FEF7FF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141218">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Challenge 52 · Diário de Treino</title>
@@ -12,7 +12,13 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=38">
+<!-- Material 3: Roboto Flex e o subconjunto dos Material Symbols Rounded que o app usa.
+     Sem internet, a fonte cai para a do sistema e os ícones para os SVG embutidos (app.js). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&icon_names=add,adjust,arrow_forward,bar_chart,calendar_month,casino,check,chevron_left,chevron_right,close,dark_mode,dashboard,delete,download,edit,expand_more,image,light_mode,local_fire_department,map,menu_book,remove,stacks,timer,trophy,tune,undo,upload&display=block">
+<link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
 
@@ -150,7 +156,7 @@
 <div class="fx" id="fx" aria-hidden="true"></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=38"></script>
-<script src="app.js?v=39"></script>
+<script src="data.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

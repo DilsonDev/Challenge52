@@ -1,39 +1,51 @@
 # Challenge 52 — Diário de Treino
 
-App local (HTML + CSS + JS, sem dependências) para percorrer o Challenge 52: consultar o material
-de estudo, registrar volume de desenho e acompanhar progresso.
+App local (HTML + CSS + JS, sem dependências de build) para percorrer o Challenge 52: consultar o
+material de estudo, registrar volume de desenho e acompanhar progresso.
 
-Interface construída segundo as **Apple Human Interface Guidelines**:
+Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.material.io/)). Os valores
+vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
+dos tokens do `material-web`.
 
-- **Tipografia** — pilha do sistema (SF Pro nos aparelhos Apple), escala de tipo do iOS
-  (Large Title 34 → Caption 11), numerais tabulares nos contadores. Sem webfont: a fonte é a do
-  sistema, como o HIG manda.
-- **Cor** — System Colors da Apple, com hierarquia semântica (`label`/`secondaryLabel`,
-  `systemGroupedBackground`/`secondarySystemGroupedBackground`).
-- **Elevação** — por material e hierarquia de fundo, não por sombra: barras usam vibrancy
-  (`backdrop-filter`), cards são superfícies claras sobre o fundo agrupado, e sombra só em
-  sheets e notificações flutuantes.
-- **Navegação** — toolbar translúcida em largura regular, **tab bar** no rodapé em largura
-  compacta (≤833px), com `safe-area-inset`.
-- **Componentes** — lista agrupada com separadores hairline, segmented control (filtros e durações),
-  switch do iOS, stepper unido nos contadores, sheets que sobem do rodapé com grabber no compacto.
-- **Alvo de 44×44pt** em telas de toque (`pointer:coarse`). Com mouse, os controles compactos têm
-  30–34px, acima dos 24px do WCAG 2.5.8.
-- **Alertas** no padrão `UIAlertController`: centralizados também no iPhone, ação segura em negrito,
-  destrutiva em vermelho. Substituem o `confirm()` do navegador.
+- **Cor** — esquema de referência do M3 (semente `#6750A4`), claro e escuro, com os papéis
+  `primary`, `secondary-container`, `surface-container-*`, `on-surface-variant`, `outline-variant` etc.
+  O M3 não tem papel de sucesso: o verde (`--success`, `--success-container`) é cor customizada.
+- **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
+  com tracking por estilo.
+- **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
+  seção ativa fica preenchido (`FILL 1`).
+- **Forma** — escala de cantos 4 / 8 / 12 / 16 / 20 / 28 e cheia. Botões redondos que encolhem os
+  cantos ao pressionar (pequeno → 8, médio → 12); cards 12–16; diálogos e folhas 28; snackbar 4.
+- **Estados** — camada de estado na cor do conteúdo (hover 8%, foco 12%, pressão 12%) e ripple que
+  nasce no ponto do toque.
+- **Movimento** — molas do esquema Expressive convertidas em `linear()`: espacial rápida (0,6/800 →
+  348ms, com ressalto), espacial padrão (0,8/380 → 412ms), espacial lenta (0,8/200 → 567ms) e efeitos
+  (1/1600 → 212ms, sem ressalto). Curvas `emphasized` e `standard` nas saídas.
+- **Navegação** — trilho de 96px com indicador em pílula 56×32 em largura ≥834px; barra de navegação
+  no rodapé em largura compacta.
+- **Componentes** — botões filled / tonal / outlined / text, grupo de botões conectado nos
+  contadores, botão segmentado com ✓, switch 52×32 (alça 16 → 24 → 28), campos contornados,
+  progresso linear com intervalo e ponto de parada, progresso circular com intervalo, diálogos,
+  folha inferior com alça, snackbar em `inverse-surface`.
+- **Alvo de 48×48** em telas de toque (`pointer:coarse`).
 
-### Uma divergência consciente do HIG
+### Valores que não vieram dos tokens
 
-O `systemBlue` da Apple (`#007AFF`) dá **4,02:1** com texto branco e reprovaria WCAG 1.4.3 (AA) nos
-botões de 17px. O app usa dois azuis: `--blue` para texto e ícones sobre fundo (o `#0A84FF` da Apple
-no escuro, 4,66:1 sobre `#1C1C1E`) e `--blue-fill` para superfícies que recebem texto branco
-(`#0071E3`, o azul do apple.com, 4,70:1 no claro; `#0A6FD8`, 4,91:1 no escuro). Verde
-(`systemGreen` → `#1E7B34`) e vermelho (`#FF3B30` → `#D70015`) recebem o mesmo tratamento no claro.
-Todos os contrastes foram medidos com composição de alpha, nos dois temas.
+- **Molas em CSS:** o CSS não tem mola; as curvas `linear()` foram calculadas a partir do
+  amortecimento e da rigidez do token (36 pontos, até o deslocamento ficar abaixo de 0,2%).
+- **Botão segmentado:** `SegmentedButtonTokens` não foi encontrado no `androidx-main`; usei os
+  valores do M3 base (40px, contorno `outline`, selecionado em `secondary-container`).
+- **Tamanho do indicador na barra de navegação** e **largura máxima do snackbar** não foram
+  encontrados; usei 56×32 (o do trilho) e 560px.
+
+### Sem internet
+
+Fontes e ícones vêm do Google Fonts. Offline, o texto cai para a fonte do sistema e os ícones para os
+SVG embutidos em `app.js` (classe `sem-icones`, aplicada se a fonte de ícones não carregar).
 
 ## Abrir
 
-Duplo clique em `index.html` — funciona direto do sistema de arquivos, offline.
+Duplo clique em `index.html` — funciona direto do sistema de arquivos. Offline também funciona, com a fonte do sistema e os ícones SVG de reserva.
 
 Se preferir servir por HTTP (recomendado se o navegador bloquear algo):
 
@@ -111,10 +123,9 @@ contagem no cronômetro, slide direcional ao mudar de semana.
 
 Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
-- **Foco** usa `outline` (não `border-color`), porque botões plain e de ícone não têm borda para
-  colorir. Anel azul de 3px com offset, branco sobre o visor de prompts.
-- **Dois azuis** — `--blue` para texto/ícones e `--blue-fill` para superfícies com texto branco;
-  ver a divergência medida do HIG documentada no topo.
+- **Foco** usa `outline` de 3px na cor `secondary`, com offset; branco sobre o visor de prompts.
+- **Contraste** — os pares do esquema M3 passam AA nos dois temas; os pares do verde customizado
+  foram medidos (menor: 4,99:1, verde sobre `secondary-container` no claro).
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.
@@ -152,7 +163,7 @@ reabre o cronômetro.
 
 ```
 index.html    estrutura, toolbar, tab bar e sheets
-styles.css    tokens do HIG (cor, tipo, raio, material), componentes, light/dark
+styles.css    tokens do M3 (cor, tipo, forma, estado, movimento), componentes, claro/escuro
 app.js        desafios, onboarding, progresso, XP, conquistas, cronômetro, roteamento
 data.js       12 meses, 52 semanas, exercícios e metas — gerado do PDF, não editar à mão
 prompts/      131 páginas originais de prompt e exemplos (w01_1.jpg … w52_2.jpg), usadas no visor

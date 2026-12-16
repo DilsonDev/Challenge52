@@ -90,9 +90,28 @@ const ICONS = {
   down:'<path d="m6 9 6 6 6-6"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 };
-const ic = (n, s=20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"
-  stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-  aria-hidden="true">${ICONS[n]||''}</svg>`;
+/* Ícones: Material Symbols Rounded (a família de ícones do Material 3), subconjunto carregado
+   do Google Fonts no index.html. O SVG de antes vai junto, escondido, como reserva: sem
+   internet a fonte não chega e o ícone viraria a palavra da ligadura ("delete"). Se a fonte
+   não carregar, `html.sem-icones` mostra o SVG no lugar. Nomes em MS, desenho em ICONS. */
+const MS = {
+  layers:'stacks', gauge:'dashboard', map:'map', trophy:'trophy', book:'menu_book', settings:'tune',
+  timer:'timer', sun:'light_mode', moon:'dark_mode', dice:'casino', left:'chevron_left',
+  right:'chevron_right', x:'close', check:'check', plus:'add', minus:'remove',
+  flame:'local_fire_department', download:'download', upload:'upload', trash:'delete',
+  target:'adjust', image:'image', calendar:'calendar_month', pencil:'edit', chart:'bar_chart',
+  arrow:'arrow_forward', down:'expand_more', undo:'undo',
+};
+const ic = (n, s=20) => `<span class="ic" style="--ic:${s}px" aria-hidden="true"><i class="ms">${MS[n]||''}</i><svg
+  width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+  stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg></span>`;
+if(document.fonts && document.fonts.load){
+  // font-display:block segura o texto da ligadura por até 3 s; passado isso sem a fonte, reserva
+  const marcar=()=>{ try{ if(!document.fonts.check('24px "Material Symbols Rounded"'))
+    document.documentElement.classList.add('sem-icones'); }catch(e){} };
+  document.fonts.load('24px "Material Symbols Rounded"','add').then(marcar, marcar);
+  setTimeout(marcar, 3500);
+}
 
 /* ═══════════════════ estado ═══════════════════
    DB guarda vários desafios; S aponta sempre para o ativo (ou null se não houver nenhum). */
@@ -399,13 +418,18 @@ const vazio = ({icone, titulo, texto, acao='', attrs=''}) => `<div class="empty"
 const nf  = v => v.toLocaleString('pt-BR');
 
 function ring(pctv, size=152, sw=12){
-  const r=(size-sw)/2, c=2*Math.PI*r;
+  const r=(size-sw)/2, c=2*Math.PI*r, p=Math.max(0,Math.min(1,pctv));
+  /* Indicador circular do M3: a trilha começa depois de um intervalo de 4px após o progresso.
+     As pontas redondas avançam sw/2 de cada lado, por isso o intervalo no traço é 4 + sw. */
+  const gap = p>0 && p<1 ? 4+sw : 0, ativo=c*p;
+  const trilha = p>=1 ? 0 : Math.max(0, c-ativo-2*gap);
+  const cx=size/2, rot=`transform="rotate(-90 ${cx} ${cx})"`;
   // decorativo: o percentual sempre aparece como texto junto ao anel
   return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-    <circle class="bg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}"/>
-    <circle class="fg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}"
-      stroke-dasharray="${(c*pctv).toFixed(1)} ${c.toFixed(1)}"
-      transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;
+    ${trilha?`<circle class="bg" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${sw}" ${rot}
+      stroke-dasharray="${trilha.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-(ativo+gap)).toFixed(1)}"/>`:''}
+    ${p>0?`<circle class="fg" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${sw}" ${rot}
+      stroke-dasharray="${ativo.toFixed(1)} ${c.toFixed(1)}"/>`:''}</svg>`;
 }
 /* Barra de progresso. Com `label` vira progressbar nomeada; sem label é decorativa
    (o valor já está em texto ao lado) e sai da árvore de acessibilidade, para não
@@ -431,8 +455,8 @@ function toast(kicker, txt, icon='trophy', acao=null){
   const fechar=()=>{
     if(fechado) return; fechado=true; clearTimeout(tmr);
     if(el.contains(document.activeElement)) $('#app').focus({preventScroll:true});
-    el.style.transition='.35s'; el.style.opacity=0; el.style.transform='translateX(20px)';
-    setTimeout(()=>el.remove(),350);
+    el.classList.add('toast--out');          // snackbar do M3 sai com fade curto (CSS)
+    setTimeout(()=>el.remove(), reduceMotion()?0:220);
   };
   if(acao){
     btn=document.createElement('button');
@@ -863,7 +887,7 @@ function viewPainel(){
 
   return `<div class="stack">
 
-  <section class="card rv">
+  <section class="card card--hero rv">
     <div class="card__body hero">
       <div>
         <div class="gap-6 row">
@@ -1597,7 +1621,7 @@ function bindPainel(){
     }));
     S.spins=(S.spins||0)+1; save(); checkBadges();
 
-    const dado=$('svg',btn), atraso=reduceMotion()?0:620;
+    const dado=$('.ic',btn), atraso=reduceMotion()?0:620;
     if(dado){ dado.classList.remove('dice-spin'); void dado.offsetWidth; dado.classList.add('dice-spin'); }
     btn.disabled=true;
 
@@ -2064,10 +2088,12 @@ function concluirVoltas(v){
 function buildChrome(){
   // toolbar (largura regular) e tab bar (compacta) — só um dos dois é exibido por vez,
   // então não há links duplicados na árvore de acessibilidade
-  $('#nav').innerHTML = NAV.map(([r,label,icon])=>
-    `<a href="#/${r}" data-route="${r}" title="${label}">${ic(icon,18)}<span>${label}</span></a>`).join('');
-  $('#tabbar').innerHTML = NAV.map(([r,label,icon])=>
-    `<a href="#/${r}" data-route="${r}">${ic(icon,25)}<span>${label}</span></a>`).join('');
+  // trilho (largura média/expandida) e barra de navegação (compacta) do M3: ícone dentro do
+  // indicador em pílula, rótulo embaixo. Só um dos dois aparece por vez.
+  const item = ([r,label,icon]) =>
+    `<a href="#/${r}" data-route="${r}"><span class="navi">${ic(icon,24)}</span><span class="navl">${label}</span></a>`;
+  $('#nav').innerHTML = NAV.map(item).join('');
+  $('#tabbar').innerHTML = NAV.map(item).join('');
   $('#btnChallenges').innerHTML = ic('layers',18)+' <span>'+esc(S?S.name:'Desafios')+'</span>';
   paintTimerChip();                         // preserva o estado "rodando" ao reconstruir o chrome
   document.body.classList.toggle('keys-off', DB.keys===false);   // esconde a dica de atalhos
@@ -2140,4 +2166,32 @@ document.addEventListener('keydown',ev=>{
   }
 });
 window.addEventListener('hashchange',route);
+// barra superior do M3: ganha surface-container quando o conteúdo rola por baixo dela
+const marcarRolagem=()=>$('.topbar')?.classList.toggle('topbar--scrolled', window.scrollY>4);
+window.addEventListener('scroll', marcarRolagem, {passive:true});
+
+/* Ripple do Material 3: nasce no ponto do toque e cobre o componente. O estado de hover,
+   foco e pressão (state layer) fica no CSS; aqui só a onda. Em itens de navegação ela fica
+   dentro do indicador em pílula. */
+const RIPPLE_SEL = '.btn,.nav a,.tabbar a,.segmented button,.pill--action,.wk,.lvl,.iconbtn,'+
+  '.prompt,.alert__btn,.toast__acao,.lb__nav,.list__row';
+document.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0 || reduceMotion()) return;
+  const el=ev.target.closest(RIPPLE_SEL); if(!el || el.disabled || el.getAttribute('aria-disabled')==='true') return;
+  const host=el.querySelector(':scope > .navi') || el;
+  const r=host.getBoundingClientRect();
+  const x=ev.clientX-r.left, y=ev.clientY-r.top;
+  const d=2*Math.hypot(Math.max(x, r.width-x), Math.max(y, r.height-y));
+  const rp=document.createElement('span');
+  rp.className='ripple';
+  rp.style.cssText=`left:${x-d/2}px; top:${y-d/2}px; width:${d}px; height:${d}px`;
+  host.appendChild(rp);
+  let solto=false, cresceu=false;
+  const sair=()=>{ if(!solto||!cresceu) return; rp.classList.add('ripple--out');
+    setTimeout(()=>rp.remove(), 400); };
+  setTimeout(()=>{ cresceu=true; sair(); }, 225);           // a onda completa antes de sumir
+  const soltar=()=>{ solto=true; sair();
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>el.removeEventListener(t,soltar)); };
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,soltar));
+}, {passive:true});
 buildChrome(); applyTheme(); route(); checkBadges(true);
