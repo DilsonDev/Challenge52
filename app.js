@@ -89,6 +89,7 @@ const ICONS = {
   arrow:'<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
   down:'<path d="m6 9 6 6 6-6"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  reset:'<path d="M5.5 8.5A7.5 7.5 0 1 1 4.5 12"/><path d="M5 4v4.5h4.5"/>',
 };
 /* Ícones: Material Symbols Rounded (a família de ícones do Material 3), subconjunto carregado
    do Google Fonts no index.html. O SVG de antes vai junto, escondido, como reserva: sem
@@ -100,7 +101,7 @@ const MS = {
   right:'chevron_right', x:'close', check:'check', plus:'add', minus:'remove',
   flame:'local_fire_department', download:'download', upload:'upload', trash:'delete',
   target:'adjust', image:'image', calendar:'calendar_month', pencil:'edit', chart:'bar_chart',
-  arrow:'arrow_forward', down:'expand_more', undo:'undo',
+  arrow:'arrow_forward', down:'expand_more', undo:'undo', reset:'restart_alt',
 };
 const ic = (n, s=20) => `<span class="ic" style="--ic:${s}px" aria-hidden="true"><i class="ms">${MS[n]||''}</i><svg
   width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
@@ -460,7 +461,8 @@ function toast(kicker, txt, icon='trophy', acao=null){
   };
   if(acao){
     btn=document.createElement('button');
-    btn.className='toast__acao'; btn.textContent=acao.label;
+    btn.className='toast__acao';
+    btn.innerHTML=(acao.icone?ic(acao.icone,18):'')+'<span>'+esc(acao.label)+'</span>';
     btn.addEventListener('click',()=>{ fechar(); acao.onClick(); });
     el.appendChild(btn);
   }
@@ -831,7 +833,7 @@ function paintChallenges(el){
         </div>
       </div>
       <div class="gap-6 actions chrow__acoes">
-        ${on?`<button class="btn btn--neutral btn--sm" data-leave="1" aria-label="Sair de ${esc(c.name)}">Sair</button>`
+        ${on?`<button class="btn btn--contorno btn--sm" data-leave="1" aria-label="Sair de ${esc(c.name)}">Sair</button>`
             :`<button class="btn btn--secondary btn--sm" data-act="${esc(c.id)}" aria-label="Ativar ${esc(c.name)}">Ativar</button>`}
         <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-del="${esc(c.id)}"
           title="Apagar desafio" aria-label="Apagar ${esc(c.name)}">${ic('trash',16)}</button>
@@ -1181,7 +1183,7 @@ function viewSemana(n){
       <div class="actions">
         <button class="btn btn--alert btn--sm" id="resetWeek" ${weekRaw(w)?'':'disabled'}
           title="Apaga os contadores desta semana. O histórico de dias não muda.">
-          ${ic('trash',16)} Zerar semana ${w.n}</button>
+          ${ic('reset',18)} Zerar semana ${w.n}</button>
       </div>
     </div>
     <div class="stack" style="gap:12px">
@@ -1198,7 +1200,7 @@ function viewSemana(n){
               aria-label="${esc(e.name)}: ${c} de ${t}. Editar quantidade"
               title="Toque para digitar a quantidade">${c}</button><small>/${t}</small></span>
             <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-resetex="1" ${c?'':'disabled'}
-              title="Zerar ${esc(e.name)}" aria-label="Zerar ${esc(e.name)}">${ic('trash',16)}</button>
+              title="Zerar ${esc(e.name)}" aria-label="Zerar ${esc(e.name)}">${ic('reset',18)}</button>
           </div>
         </div>
         <div style="margin:16px 0 14px">${bar(Math.min(c/t,1), full?'fill--success':'', 'track--lg')}</div>
@@ -1498,7 +1500,7 @@ function viewAjustes(){
         <p class="t-sm caption" style="margin:12px 0 0">Seus desafios ficam só neste navegador.
           Exportar baixa um arquivo com todos eles; Importar carrega esse arquivo de volta.</p>
         <div class="dados__zerar">
-          <button class="btn btn--alert" id="resetBtn">${ic('trash',18)} Zerar este desafio</button>
+          <button class="btn btn--alert" id="resetBtn">${ic('reset',18)} Zerar este desafio</button>
           <p class="t-sm caption" style="margin:8px 0 0">Apaga o progresso de “${esc(S.name)}”.
             Os outros desafios não mudam.</p>
         </div>
@@ -1696,7 +1698,7 @@ function zerarExercicio(n,i,viaTeclado){
   if(!antes) return;
   resetExercise(n,i); route();
   const btn=toast('Exercício zerado', `${ex.name}: ${nf(antes)} desenho${antes>1?'s':''} removido${antes>1?'s':''}.`,
-    'trash', { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+    'trash', { label:'Desfazer', icone:'undo', onClick:()=>{ if(!podeDesfazer(dono)) return;
       devolver(dono,k,antes); withChallenge(dono, ()=>checkBadges(true)); save(); route();
       announce(`${ex.name}: registro restaurado`); } });
   if(viaTeclado && btn) btn.focus();
@@ -1709,7 +1711,7 @@ function zerarSemana(n,viaTeclado){
   Object.keys(antes).forEach(k=>{ delete dono.counts[k]; });
   revisarConquistas(); save(); route();
   const btn=toast(`Semana ${n} zerada`, `${nf(total)} desenho${total>1?'s':''} removido${total>1?'s':''}. Anotações e histórico continuam.`,
-    'trash', { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+    'trash', { label:'Desfazer', icone:'undo', onClick:()=>{ if(!podeDesfazer(dono)) return;
       Object.entries(antes).forEach(([k,v])=>devolver(dono,k,v));
       withChallenge(dono, ()=>checkBadges(true)); save(); route();
       announce(`Semana ${n}: registros restaurados`); } });
@@ -1743,7 +1745,7 @@ function editarQuantidade(card,n,i){
       if(real<0){                                   // reduzir também tem volta
         const dono=S, k=n+':'+i;
         toast('Quantidade ajustada', `${ex.name}: de ${nf(antes)} para ${nf(c)}.`, 'undo',
-          { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+          { label:'Desfazer', icone:'undo', onClick:()=>{ if(!podeDesfazer(dono)) return;
             devolver(dono,k,-real);
             const d=today(); dono.log[d]=(dono.log[d]||0)-real;     // o dia volta a contar o que tinha
             withChallenge(dono, ()=>checkBadges(true)); save(); route(); } });
