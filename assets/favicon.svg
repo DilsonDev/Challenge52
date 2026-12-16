@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Ícone do site: a mesma marca da barra superior (.brand__mark) — cor principal da paleta,
-       Shamrock (#169873), canto 16 (forma "large" do M3 em 64px) e "C52" em branco. -->
-  <rect width="64" height="64" rx="16" fill="#169873"/>
-  <text x="32" y="41.5" text-anchor="middle" fill="#fff"
+       Muted olive (#9EBD6E), canto 16 (forma "large" do M3 em 64px) e "C52" em oliva-escuro
+       (#1E2A08, 7,2:1; com branco seria 2,1:1). -->
+  <rect width="64" height="64" rx="16" fill="#9EBD6E"/>
+  <text x="32" y="41.5" text-anchor="middle" fill="#1E2A08"
         font-family="'Roboto Flex', Roboto, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
         font-size="27" font-weight="800" letter-spacing="-1">C52</text>
 </svg>

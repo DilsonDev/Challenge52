@@ -7,13 +7,14 @@ Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.mater
 vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
 dos tokens do `material-web`.
 
-- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Shamrock `#169873`
+- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Muted olive `#9EBD6E`
   (primária), Granite `#4E6151` (secundária e neutros), Lobster pink `#DB5461` (terciária),
-  Peach fuzz `#FFD3BA` (contêiner terciário) e Muted olive `#9EBD6E` (sucesso, papel que o M3 não
+  Peach fuzz `#FFD3BA` (contêiner terciário) e Shamrock `#169873` (sucesso, papel que o M3 não
   tem). Os tons foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, uma aproximação do HCT),
-  com croma reduzido nos contêineres. Shamrock e Lobster pink com texto branco dão 3,6:1 e 3,9:1;
-  por isso botões e texto usam tons mais escuros (claro) ou mais claros (escuro) do mesmo matiz. As
-  cores exatas ficam na marca, no ícone do site e no confete. Erro segue o vermelho do M3.
+  com croma reduzido nos contêineres. Com texto branco, Muted olive dá 2,1:1, Shamrock 3,6:1 e
+  Lobster pink 3,9:1; por isso botões e texto usam tons mais escuros (claro) ou mais claros (escuro)
+  do mesmo matiz (no claro, a primária é `#456814`). As cores exatas ficam na marca e no ícone do
+  site (oliva com "C52" em oliva-escuro, 7,2:1) e no confete. Erro segue o vermelho do M3.
 - **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
   com tracking por estilo.
 - **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
