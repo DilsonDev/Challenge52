@@ -153,8 +153,6 @@ reabre o cronômetro.
 ```
 index.html    estrutura, toolbar, tab bar e sheets
 styles.css    tokens do HIG (cor, tipo, raio, material), componentes, light/dark
-explorations/ três direções de layout estudadas (A caderno, B galeria, C risografia); a C foi
-              aplicada e depois revertida para o HIG — está no histórico do git (2fe2d0c…2d74c4d)
 app.js        desafios, onboarding, progresso, XP, conquistas, cronômetro, roteamento
 data.js       12 meses, 52 semanas, exercícios e metas — gerado do PDF, não editar à mão
 prompts/      131 páginas originais de prompt e exemplos (w01_1.jpg … w52_2.jpg), usadas no visor
