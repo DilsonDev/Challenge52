@@ -7,6 +7,7 @@ const WEEKS  = DATA.weeks;
 const MONTHS = DATA.months;
 const KEY    = 'c52.db.v2';
 const OLDKEY = 'c52.state.v1';   // formato antigo (um único desafio) — migrado no load()
+const CORRUPTKEY = KEY+'.corrupt'; // cópia do texto salvo quando ele não pode ser lido
 
 const LEVELS = [
   { id:'HARDCORE', label:'Hardcore', desc:'Volume máximo. Para quem quer virar a chave em um ano.' },
@@ -39,7 +40,7 @@ const BADGES = [
   { id:'primeiro',  i:'✏️', n:'Primeiro traço',      d:'Registrou o primeiro desenho.',                  f:s=>total()>=1 },
   { id:'cem',       i:'💯', n:'Cem',                 d:'100 desenhos registrados.',                      f:s=>total()>=100 },
   { id:'quinhentos',i:'🗿', n:'Quinhentos',          d:'500 desenhos registrados.',                      f:s=>total()>=500 },
-  { id:'mil',       i:'🏔️', n:'Mil',                 d:'1000 desenhos registrados.',                     f:s=>total()>=1000 },
+  { id:'mil',       i:'🏔️', n:'Mil',                 d:'1.000 desenhos registrados.',                    f:s=>total()>=1000 },
   { id:'w1',        i:'📦', n:'Caixa fechada',       d:'Concluiu a Semana 1 inteira.',                   f:s=>weekDone(1) },
   { id:'mes1',      i:'🧱', n:'Fundação',            d:'Concluiu um mês completo.',                      f:s=>MONTHS.some(m=>monthDone(m.n)) },
   { id:'metade',    i:'🌗', n:'Meio caminho',        d:'26 semanas concluídas.',                         f:s=>doneWeeks()>=26 },
@@ -52,7 +53,7 @@ const BADGES = [
   { id:'streak30',  i:'🌋', n:'Trinta dias',         d:'30 dias seguidos desenhando.',                   f:s=>streak().best>=30 },
   { id:'maratona',  i:'⚡', n:'Maratona',            d:'50+ desenhos em um único dia.',                  f:s=>Object.values(s.log).some(v=>v>=50) },
   { id:'timer10',   i:'⏱️', n:'Contra o relógio',    d:'Usou o cronômetro 10 vezes.',                    f:s=>(s.timerUses||0)>=10 },
-  { id:'timer50',   i:'⌛', n:'Escravo do timer',    d:'Usou o cronômetro 50 vezes.',                    f:s=>(s.timerUses||0)>=50 },
+  { id:'timer50',   i:'⌛', n:'Fiel ao cronômetro',  d:'Usou o cronômetro 50 vezes.',                    f:s=>(s.timerUses||0)>=50 },
   { id:'notas',     i:'📝', n:'Diarista',            d:'Anotou reflexões em 10 semanas.',                f:s=>Object.values(s.notes).filter(t=>t&&t.trim().length>20).length>=10 },
   { id:'hardcore',  i:'💀', n:'Hardcore de verdade', d:'Concluiu uma semana inteira no nível Hardcore.', f:s=>s.level==='HARDCORE' && doneWeeks()>=1 },
   { id:'roleta',    i:'🎲', n:'Sorte é treino',      d:'Girou a roleta 20 vezes.',                       f:s=>(s.spins||0)>=20 },
@@ -110,6 +111,10 @@ const emptyDB = () => ({ v:2, active:'', theme:'', sound:true, keys:true, challe
    sem `counts`, ou com contador em texto, derrubava o app na abertura (tela em branco)
    ou mostrava NaN. Dado válido atravessa sem nenhuma alteração.
    Declaradas com `function` para estarem disponíveis quando load() roda, logo abaixo. */
+const ID_RE = /^[\w-]{1,40}$/;
+/* Busca de desafio só nas chaves próprias: `challenges['toString']` achava a função do
+   protótipo, e um `active` assim deixava o app em branco para sempre. */
+const temDesafio = (db, id) => typeof id==='string' && Object.prototype.hasOwnProperty.call(db.challenges, id);
 function toCount(v){ const n=Math.floor(Number(v)); return Number.isFinite(n) && n>0 ? n : 0; }
 function plain(o){ return o && typeof o==='object' && !Array.isArray(o) ? o : {}; }
 function normChallenge(c, idFallback){
@@ -127,8 +132,11 @@ function normChallenge(c, idFallback){
     const n=toCount(v); if(n) log[k]=n;
   }
   const strings = o => Object.fromEntries(Object.entries(plain(o)).filter(([,v])=>typeof v==='string'));
+  // O id vai para atributos HTML (data-act, data-del) e vira chave de objeto: só letras,
+  // números, _ e -. Um backup adulterado com aspas no id injetava atributos na página.
+  const idOk = v => typeof v==='string' && ID_RE.test(v);
   return {
-    id:        typeof c.id==='string' && c.id ? c.id : (idFallback || base.id),
+    id:        idOk(c.id) ? c.id : (idOk(idFallback) ? idFallback : base.id),
     name:      typeof c.name==='string' && c.name.trim() ? c.name.trim().slice(0,60) : 'Challenge 52',
     level:     LEVELS.some(l=>l.id===c.level) ? c.level : 'STANDARD',
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(c.startDate||'') ? c.startDate : '',
@@ -143,41 +151,65 @@ function normDB(raw){
   db.theme = raw.theme==='dark'||raw.theme==='light' ? raw.theme : '';
   db.sound = raw.sound!==false;
   db.keys  = raw.keys!==false;
+  const idPorOrigem=Object.create(null);    // chave ou id original → id final (sem protótipo)
   for(const [id,c] of Object.entries(plain(raw.challenges))){
-    if(!c || typeof c!=='object') continue;
-    const n=normChallenge(c,id); db.challenges[n.id]=n;
+    if(!c || typeof c!=='object' || Array.isArray(c)) continue;
+    const n=normChallenge(c,id);
+    // dois desafios com o mesmo id: o segundo sobrescrevia o primeiro sem aviso
+    if(temDesafio(db, n.id)) n.id=newChallenge().id+Object.keys(db.challenges).length;
+    db.challenges[n.id]=n;
+    for(const k of [id, c.id]) if(typeof k==='string' && !(k in idPorOrigem)) idPorOrigem[k]=n.id;
   }
-  db.active = db.challenges[raw.active] ? raw.active : '';
+  const alvo = typeof raw.active==='string' && Object.prototype.hasOwnProperty.call(idPorOrigem, raw.active)
+    ? idPorOrigem[raw.active] : '';
+  db.active = temDesafio(db, alvo) ? alvo : '';
   return db;
 }
 
+/* Se o navegador recusar a gravação (cota cheia, armazenamento bloqueado), avisa uma vez.
+   Antes o erro era engolido e a pessoa achava que tinha salvado. Declarada antes do load():
+   a migração chama save() já aqui, e a variável ainda inexistente derrubava o app. */
+let avisouFalhaSalvar=false;
 let DB = load();
 let S  = null;
 syncS();
 if(DB.migrated){ delete DB.migrated; save(); }   // grava o formato novo já no primeiro carregamento
+/* Avisa depois que a interface existir (toast() mora mais abaixo). */
+if(DB.corrompido){ delete DB.corrompido;
+  setTimeout(()=>toast('Dados salvos ilegíveis',
+    'Uma cópia do texto foi guardada neste navegador ('+CORRUPTKEY+'). Importe um backup em Ajustes, se tiver.','download'),600); }
 
-function syncS(){ S = DB.challenges[DB.active] || null; }
+function syncS(){ S = temDesafio(DB, DB.active) ? DB.challenges[DB.active] : null; }
 
 function load(){
-  try{
-    const raw=JSON.parse(localStorage.getItem(KEY));
-    if(raw && raw.v===2 && raw.challenges) return normDB(raw);
-  }catch(e){}
+  let texto=null;
+  try{ texto=localStorage.getItem(KEY); }catch(e){}
+  if(texto!==null){
+    try{
+      const raw=JSON.parse(texto);
+      if(raw && raw.v===2 && raw.challenges) return normDB(raw);
+    }catch(e){}
+    /* Dado salvo e ilegível: guarda o texto bruto antes que o primeiro save() o apague, e
+       NÃO cai na migração — o formato antigo, que fica no navegador depois de migrado,
+       voltava no lugar dos desafios atuais como se fosse o estado vigente. */
+    try{ localStorage.setItem(CORRUPTKEY, texto); }catch(e){}
+    const db=emptyDB(); db.corrompido=true; return db;
+  }
   try{ // migra o formato antigo de desafio único
     const old=JSON.parse(localStorage.getItem(OLDKEY));
-    if(old && old.counts && Object.keys(old.counts).length){
+    // migra qualquer conteúdo, não só contagens: notas, nível e data também são da pessoa
+    const tem = o => Object.keys(plain(o)).length>0;
+    if(old && typeof old==='object' && (tem(old.counts) || tem(old.notes) || old.startDate || old.level)){
       const c=normChallenge(Object.assign(newChallenge('Meu Challenge 52', old.level, old.startDate), old,
         { name:'Meu Challenge 52' }));
-      const db=normDB({ active:c.id, theme:old.theme, challenges:{[c.id]:c} });
+      c.id=newChallenge().id;
+      const db=normDB({ active:c.id, theme:old.theme, sound:old.sound, keys:old.keys, challenges:{[c.id]:c} });
       db.migrated=true;
       return db;
     }
   }catch(e){}
   return emptyDB();
 }
-/* Se o navegador recusar a gravação (cota cheia, armazenamento bloqueado), avisa uma vez.
-   Antes o erro era engolido e a pessoa achava que tinha salvado. */
-let avisouFalhaSalvar=false;
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(DB)); avisouFalhaSalvar=false; return true; }
   catch(e){
@@ -201,12 +233,13 @@ const challengeList = () => Object.values(DB.challenges)   // ordem de criação
   .sort((a,b)=>(a.ord||0)-(b.ord||0) || (a.createdAt||'').localeCompare(b.createdAt||''));
 
 function createChallenge({name,level,startDate}){
-  const c=newChallenge((name||'Challenge 52').trim().slice(0,60), level, startDate);
+  // nome só com espaços virava "" — um desafio sem nome na lista
+  const c=newChallenge((name||'').trim().slice(0,60) || 'Challenge 52', level, startDate);
   DB.challenges[c.id]=c; DB.active=c.id; save(); syncS();
   return c;
 }
 function activateChallenge(id){
-  if(!DB.challenges[id]) return;
+  if(!temDesafio(DB,id)) return;
   DB.active=id; save(); syncS();
   toast('Desafio ativo', DB.challenges[id].name);
 }
@@ -216,7 +249,8 @@ function leaveChallenge(){                 // sai sem apagar: volta à tela inic
   toast('Você saiu do desafio', nome+' continua salvo em Meus desafios.');
 }
 function deleteChallenge(id){
-  const c=DB.challenges[id]; if(!c) return;
+  if(!temDesafio(DB,id)) return;
+  const c=DB.challenges[id];
   delete DB.challenges[id];
   if(DB.active===id) DB.active=Object.keys(DB.challenges)[0]||'';
   save(); syncS();
@@ -291,7 +325,11 @@ function weekDates(n){
   const a = new Date(S.startDate+'T12:00:00'); a.setDate(a.getDate()+(n-1)*7);
   const b = new Date(a); b.setDate(b.getDate()+6);
   const f = d => d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
-  return { a, b, label:f(a)+' – '+f(b), active: Date.now()>=a-0 && Date.now()<=b-0+864e5 };
+  // compara datas de calendário, não instantes: a e b estão ao meio-dia, e a janela antiga
+  // ficava 12h deslocada (a semana só começava ao meio-dia e a anterior durava até lá)
+  const hoje=today();
+  return { a, b, label:f(a)+' – '+f(b), active: hoje>=iso(a) && hoje<=iso(b),
+           diasRest: Math.round((Date.parse(iso(b))-Date.parse(hoje))/864e5)+1 };
 }
 
 /* ═══════════════════ mutações ═══════════════════ */
@@ -299,7 +337,10 @@ function bump(wn, i, delta){
   if(!S) return 0;                      // pode não haver desafio ativo (ex.: cronômetro em segundo plano)
   const w = week(wn), k = wn+':'+i;
   const before = S.counts[k] || 0;
-  const after  = Math.max(0, Math.min(before+delta, target(w,i)*3));
+  /* O limite (3× a meta) só segura o que ENTRA. Uma contagem já acima dele — depois de baixar
+     de nível ou importar — ficava cortada no limite a qualquer clique: +1 em 400 virava 150. */
+  const cap    = target(w,i)*3;
+  const after  = delta>0 ? Math.min(before+delta, Math.max(cap, before)) : Math.max(0, before+delta);
   const real   = after - before;
   if(!real) return 0;
   const rankBefore = rank().i;
@@ -307,6 +348,7 @@ function bump(wn, i, delta){
   const t = today();
   S.log[t] = Math.max(0, (S.log[t]||0) + real);
   if(!S.log[t]) delete S.log[t];
+  if(real<0) revisarConquistas();             // correção de digitação não deixa conquista de brinde
   save(); checkBadges();
   const rk = rank();
   if(rk.i > rankBefore) setTimeout(()=>{          // depois do re-render da tela
@@ -316,9 +358,18 @@ function bump(wn, i, delta){
   }, 560);
   return real;
 }
-function resetExercise(wn, i){          // zera só este exercício; histórico de dias e conquistas ficam intactos
+function resetExercise(wn, i){          // zera só este exercício; o histórico de dias fica intacto
   delete S.counts[wn+':'+i];
+  revisarConquistas();
   save();
+}
+/* Conquista ganha HOJE cuja condição deixou de valer sai de novo. Digitar 999 por engano
+   liberava "Maratona" e "Caixa fechada" para sempre, mesmo depois de corrigir ou desfazer.
+   As de dias anteriores são marcos já vividos e ficam. Não salva: quem chama salva. */
+function revisarConquistas(){
+  if(!S) return;
+  const hoje=today();
+  BADGES.forEach(b=>{ if(S.badges[b.id]===hoje && !b.f(S)) delete S.badges[b.id]; });
 }
 function checkBadges(silent){
   if(!S) return;
@@ -471,6 +522,8 @@ function askSheet({title, message, confirm='OK', cancel='Cancelar', destructive=
 let notesFlush=null;
 function flushNotes(){ if(notesFlush){ const f=notesFlush; notesFlush=null; f(); } }
 addEventListener('pagehide', flushNotes);
+// no iOS o pagehide nem sempre chega ao fechar pelo seletor de apps; ficar oculta chega
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushNotes(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushNotes(); });
 
 /* anuncia uma mudança pontual para leitor de tela (o <main> não é live region) */
@@ -692,12 +745,12 @@ function paintOnboard(dir){
       <input class="input" type="date" id="obDate" value="${esc(ob.startDate)}">
       <span class="hint">Opcional. Com data, cada semana mostra seu intervalo e o painel calcula a meta diária.</span>
     </div>
-    <div class="obsum">
-      <div><span>Nome</span><span>${esc(ob.name||'Challenge 52')}</span></div>
-      <div><span>Nível</span><span>${LEVELS[i].label}</span></div>
-      <div><span>Volume total</span><span>${nf(tot[i])} desenhos · ~${Math.ceil(tot[i]/364)}/dia</span></div>
-      <div><span>Duração</span><span>52 semanas · 12 meses</span></div>
-    </div>`;
+    <dl class="obsum">
+      <div><dt>Nome</dt><dd>${esc((ob.name||'').trim()||'Challenge 52')}</dd></div>
+      <div><dt>Nível</dt><dd>${LEVELS[i].label}</dd></div>
+      <div><dt>Volume total</dt><dd>${nf(tot[i])} desenhos · ~${Math.ceil(tot[i]/364)}/dia</dd></div>
+      <div><dt>Duração</dt><dd>52 semanas · 12 meses</dd></div>
+    </dl>`;
     const d=$('#obDate'); d.addEventListener('change',()=>{ ob.startDate=d.value; });
   }
 }
@@ -717,7 +770,8 @@ function openChallenges(){ paintChallenges($('#chList')); openModal('#challenges
 
 /* Apagar desafio: um só lugar (antes o mesmo código, com o mesmo confirm, existia em dois). */
 async function apagarDesafio(id){
-  const c=DB.challenges[id]; if(!c) return false;
+  if(!temDesafio(DB,id)) return false;
+  const c=DB.challenges[id];
   const n=Object.values(c.counts).reduce((a,x)=>a+x,0);
   const ok=await askSheet({
     title:`Apagar “${c.name}”?`,
@@ -754,8 +808,8 @@ function paintChallenges(el){
       </div>
       <div class="gap-6 actions chrow__acoes">
         ${on?`<button class="btn btn--neutral btn--sm" data-leave="1" aria-label="Sair de ${esc(c.name)}">Sair</button>`
-            :`<button class="btn btn--secondary btn--sm" data-act="${c.id}" aria-label="Ativar ${esc(c.name)}">Ativar</button>`}
-        <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-del="${c.id}"
+            :`<button class="btn btn--secondary btn--sm" data-act="${esc(c.id)}" aria-label="Ativar ${esc(c.name)}">Ativar</button>`}
+        <button class="btn btn--ghost btn--sm btn--icon is-destructive" data-del="${esc(c.id)}"
           title="Apagar desafio" aria-label="Apagar ${esc(c.name)}">${ic('trash',16)}</button>
       </div>
     </div>`;
@@ -786,7 +840,7 @@ function viewPainel(){
   const g={done:grandDone(), goal:grandGoal()}, p=g.goal?g.done/g.goal:0;
   const rk=rank(), st=streak(), wn=nowWeek(), w=week(wn), wt=weekTotals(w), m=MONTHS[w.month-1];
   const dates=weekDates(wn), restante=wt.goal-wt.done;
-  const diasRest = dates && dates.active ? Math.max(1, Math.ceil((dates.b-Date.now())/864e5)+1) : 7;
+  const diasRest = dates && dates.active ? Math.max(1, dates.diasRest) : 7;   // hoje conta
   const perDay = Math.max(1, Math.ceil(restante/diasRest));
   const concluido = doneWeeks()===52;
 
@@ -974,7 +1028,7 @@ function viewMapa(){
   <header class="pagehead rv">
     <p class="eyebrow">Mapa do desafio</p>
     <h1 class="h-xl">52 semanas, 12 territórios</h1>
-    <p class="lede lede--full">${doneWeeks()} de 52 semanas concluídas. Clique em qualquer semana para abrir o material.</p>
+    <p class="lede lede--full">${doneWeeks()} de 52 semanas concluídas. Abra qualquer semana para ver as metas e o material.</p>
     <div class="segmented segmented--fill" id="filters" style="margin-top:18px" role="radiogroup" aria-label="Filtrar semanas">
       <button data-f="all" role="radio" aria-checked="true">Todas</button>
       <button data-f="open" role="radio" aria-checked="false">Em aberto</button>
@@ -1017,7 +1071,8 @@ function viewMapa(){
         ${ws.map(w=>{
           const wt=weekTotals(w), done2=weekDone(w.n), now=w.n===nowWeek();
           return `<a class="wk ${done2?'wk--done':''} ${now&&!done2?'wk--now':''}" href="#/semana/${w.n}"
-            data-state="${done2?'done':'open'}" title="${esc(w.title)}">
+            data-state="${done2?'done':'open'}"
+            aria-label="Semana ${w.n}: ${esc(w.title)}. ${wt.done} de ${wt.goal}${done2?', concluída':now?', semana atual':''}">
             <div class="wk__top">
               <span class="avatar avatar--sm ${done2?'avatar--success':''}">${String(w.n).padStart(2,'0')}</span>
               ${now&&!done2?'<span class="pill pill--primary">Agora</span>':''}
@@ -1037,8 +1092,19 @@ function viewMapa(){
 }
 
 /* ═══════════════════ view · semana ═══════════════════ */
+/* Texto abaixo da barra do exercício. Um lugar só: a atualização parcial escrevia
+   "Faltam -10" depois da meta batida, enquanto o desenho completo dizia "+10 extra". */
+const exHint = (c,t) => c>=t ? (c>t ? `Meta batida · +${nf(c-t)} extra` : 'Meta batida') : `Faltam ${nf(t-c)}`;
 function viewSemana(n){
-  const w=week(n); if(!w) return '<h1 class="h-lg">Semana não encontrada</h1>';
+  const w=week(n);
+  if(!w){                                   // antes: só o título, sem saída
+    const atual=nowWeek();
+    return `<div class="stack"><h1 class="h-lg">Semana não encontrada</h1>
+      ${vazio({ icone:'map', titulo:'Este endereço não leva a nenhuma semana',
+        texto:'O desafio tem as semanas 1 a 52.',
+        acao:`<a class="btn btn--neutral" href="#/mapa">${ic('map',18)} Ver mapa</a>
+              <a class="btn" href="#/semana/${atual}">Ir para a semana ${atual} ${ic('arrow',18)}</a>` })}</div>`;
+  }
   const m=MONTHS[w.month-1], wt=weekTotals(w), done=weekDone(w.n), dates=weekDates(w.n);
   const prev=w.n>1?w.n-1:null, next=w.n<52?w.n+1:null;
   const gesture=[19,20,21,22,29].includes(w.n);
@@ -1082,8 +1148,8 @@ function viewSemana(n){
     <div class="card__foot between">
       <span class="t-sm">Progresso da semana no nível <strong>${LEVELS[lvIdx()].label}</strong></span>
       <div class="row" style="gap:12px;flex:1;justify-content:flex-end;max-width:340px">
-        <div style="flex:1;min-width:120px">${bar(wt.pct, done?'fill--success':'')}</div>
-        <span class="t-sm num" style="font-weight:600">${wt.done}/${wt.goal}</span>
+        <div style="flex:1;min-width:120px" data-wkbar>${bar(wt.pct, done?'fill--success':'')}</div>
+        <span class="t-sm num" style="font-weight:600" data-wktxt>${wt.done}/${wt.goal}</span>
       </div>
     </div>
   </section>
@@ -1093,7 +1159,7 @@ function viewSemana(n){
       <h2 class="m-0 eyebrow">Metas de volume</h2>
       <div class="actions">
         <button class="btn btn--alert btn--sm" id="resetWeek" ${weekRaw(w)?'':'disabled'}
-          title="Apaga os contadores desta semana. O histórico de dias e as conquistas não mudam.">
+          title="Apaga os contadores desta semana. O histórico de dias não muda.">
           ${ic('trash',16)} Zerar semana ${w.n}</button>
       </div>
     </div>
@@ -1116,12 +1182,10 @@ function viewSemana(n){
         </div>
         <div style="margin:16px 0 14px">${bar(Math.min(c/t,1), full?'fill--success':'', 'track--lg')}</div>
         <div class="between">
-          <span class="t-sm caption" data-hint>${full
-            ? (c>t ? `Meta batida · +${c-t} extra` : 'Meta batida')
-            : `Faltam ${t-c}`}</span>
+          <span class="t-sm caption" data-hint>${exHint(c,t)}</span>
           <div class="gap-10 actions ex__acoes">
             <div class="joined" role="group" aria-label="Registrar desenhos de ${esc(e.name)}">
-              <button class="btn btn--sm btn--icon" data-d="-1"
+              <button class="btn btn--sm btn--icon" data-d="-1" ${c?'':'disabled'}
                 aria-label="Remover 1 de ${esc(e.name)}">${ic('minus',17)}</button>
               <button class="btn btn--sm" data-d="1" aria-label="Adicionar 1 a ${esc(e.name)}">+1</button>
               <button class="btn btn--sm" data-d="5" aria-label="Adicionar 5 a ${esc(e.name)}">+5</button>
@@ -1201,10 +1265,11 @@ function viewConquistas(){
   <div class="badges">
     ${BADGES.map((b,i)=>{const got2=S.badges[b.id];
       return `<article class="badge ${got2?'badge--got':'badge--locked'} rv" style="--i:${2+i*0.2}">
-        <span class="badge__ico">${b.i}</span>
+        <span class="badge__ico" aria-hidden="true">${b.i}</span>
         <div style="min-width:0"><b>${esc(b.n)}</b><p>${esc(b.d)}</p>
           ${got2?`<p class="t-xs badge__quando">
-            Obtida em ${new Date(got2+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}</div>
+            Obtida em ${new Date(got2+'T12:00:00').toLocaleDateString('pt-BR')}</p>`
+            :`<p class="t-xs badge__quando badge__quando--falta">${ic('target',13)} Ainda bloqueada</p>`}</div>
       </article>`;}).join('')}
   </div>
 
@@ -1403,14 +1468,19 @@ function viewAjustes(){
           <p class="m-0 t-xs caption">Backup e reinício</p></div>
       </div>
       <div class="card__body">
-        <div class="actions actions--cta">
-          <button class="btn btn--alert" id="resetBtn">${ic('trash',18)} Zerar este desafio</button>
-          <button class="btn btn--neutral" id="importBtn">${ic('upload',18)} Importar</button>
+        <!-- backup em par, de igual peso; a ação destrutiva fica separada, abaixo. Antes os três
+             disputavam uma linha só e quebravam desalinhados -->
+        <div class="dados__par">
           <button class="btn btn--secondary" id="exportBtn">${ic('download',18)} Exportar</button>
+          <button class="btn btn--neutral" id="importBtn">${ic('upload',18)} Importar</button>
         </div>
-        <p class="t-sm caption" style="margin:16px 0 0">O <em>export</em> salva todos os seus desafios num
-          arquivo. <strong>Zerar este desafio</strong> apaga só o progresso de
-          “${esc(S.name)}”, mantendo os outros. Tudo vive no <strong>localStorage</strong> deste navegador.</p>
+        <p class="t-sm caption" style="margin:12px 0 0">Seus desafios ficam só neste navegador.
+          Exportar baixa um arquivo com todos eles; Importar carrega esse arquivo de volta.</p>
+        <div class="dados__zerar">
+          <button class="btn btn--alert" id="resetBtn">${ic('trash',18)} Zerar este desafio</button>
+          <p class="t-sm caption" style="margin:8px 0 0">Apaga o progresso de “${esc(S.name)}”.
+            Os outros desafios não mudam.</p>
+        </div>
       </div>
     </section>
   </div>
@@ -1587,7 +1657,16 @@ function avisarLimite(w,i){
    depois de zerar, o "Desfazer" não apaga esse registro novo. */
 function devolver(dono, k, qtd){
   const [wn,i]=k.split(':').map(Number), cap=withChallenge(dono, ()=>target(week(wn),i))*3;
-  dono.counts[k]=Math.min(cap, (dono.counts[k]||0)+qtd);
+  // o limite vale para o que é novo; o que foi removido volta inteiro, mesmo acima dele
+  // (contagem de antes de baixar de nível)
+  dono.counts[k]=Math.min(Math.max(cap, qtd), (dono.counts[k]||0)+qtd);
+}
+/* "Desfazer" depois de importar um backup ou apagar o desafio escrevia num objeto que já
+   não estava no DB e anunciava "restaurado" sem restaurar nada. */
+function podeDesfazer(dono){
+  if(temDesafio(DB, dono.id) && DB.challenges[dono.id]===dono) return true;
+  toast('Não foi possível desfazer', 'O desafio foi apagado ou substituído depois disso.', 'undo');
+  return false;
 }
 
 /* Zerar com "Desfazer" no lugar de confirmação: o caminho rápido continua rápido e o
@@ -1597,8 +1676,9 @@ function zerarExercicio(n,i,viaTeclado){
   if(!antes) return;
   resetExercise(n,i); route();
   const btn=toast('Exercício zerado', `${ex.name}: ${nf(antes)} desenho${antes>1?'s':''} removido${antes>1?'s':''}.`,
-    'trash', { label:'Desfazer', onClick:()=>{
-      devolver(dono,k,antes); save(); route(); announce(`${ex.name}: registro restaurado`); } });
+    'trash', { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+      devolver(dono,k,antes); withChallenge(dono, ()=>checkBadges(true)); save(); route();
+      announce(`${ex.name}: registro restaurado`); } });
   if(viaTeclado && btn) btn.focus();
 }
 function zerarSemana(n,viaTeclado){
@@ -1607,10 +1687,11 @@ function zerarSemana(n,viaTeclado){
   const total=Object.values(antes).reduce((a,b)=>a+b,0);
   if(!total) return;
   Object.keys(antes).forEach(k=>{ delete dono.counts[k]; });
-  save(); route();
+  revisarConquistas(); save(); route();
   const btn=toast(`Semana ${n} zerada`, `${nf(total)} desenho${total>1?'s':''} removido${total>1?'s':''}. Anotações e histórico continuam.`,
-    'trash', { label:'Desfazer', onClick:()=>{
-      Object.entries(antes).forEach(([k,v])=>devolver(dono,k,v)); save(); route();
+    'trash', { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+      Object.entries(antes).forEach(([k,v])=>devolver(dono,k,v));
+      withChallenge(dono, ()=>checkBadges(true)); save(); route();
       announce(`Semana ${n}: registros restaurados`); } });
   if(viaTeclado && btn) btn.focus();
 }
@@ -1631,8 +1712,10 @@ function editarQuantidade(card,n,i){
     // campo vazio = cancelar: apagar o número para redigitar e tocar fora não pode zerar
     if(gravar && inp.value.trim()!==''){
       const antes=got(w,i), pedido=toCount(inp.value), wasWeekDone=weekDone(n);
-      if(pedido>cap) avisarLimite(w,i);
-      const real=bump(n,i, Math.min(pedido,cap)-antes);
+      // acima do limite: não cria desenho novo, mas também não corta o que já existe acima dele
+      const alvo = pedido<=cap ? pedido : Math.max(cap, Math.min(pedido, antes));
+      if(pedido>cap && alvo<pedido) avisarLimite(w,i);
+      const real=bump(n,i, alvo-antes);
       route();
       const c=got(w,i);
       if(real) announce(`${ex.name}: ${c} de ${t}${c>=t?', meta batida':''}`);
@@ -1640,7 +1723,10 @@ function editarQuantidade(card,n,i){
       if(real<0){                                   // reduzir também tem volta
         const dono=S, k=n+':'+i;
         toast('Quantidade ajustada', `${ex.name}: de ${nf(antes)} para ${nf(c)}.`, 'undo',
-          { label:'Desfazer', onClick:()=>{ devolver(dono,k,-real); save(); route(); } });
+          { label:'Desfazer', onClick:()=>{ if(!podeDesfazer(dono)) return;
+            devolver(dono,k,-real);
+            const d=today(); dono.log[d]=(dono.log[d]||0)-real;     // o dia volta a contar o que tinha
+            withChallenge(dono, ()=>checkBadges(true)); save(); route(); } });
       }
     } else route();
     const novo=$(`.ex[data-ex="${i}"] [data-edit]`); novo && novo.focus({preventScroll:true});
@@ -1654,6 +1740,7 @@ function editarQuantidade(card,n,i){
 
 function bindSemana(n){
   const w=week(n);
+  if(!w) return;                            // semana inexistente: nada para ligar, e o cronômetro não aponta para ela
   $$('.ex').forEach(card=>{
     const i=Number(card.dataset.ex), t=target(w,i), ex=w.ex[i];
     card.addEventListener('click',ev=>{
@@ -1681,8 +1768,19 @@ function bindSemana(n){
         if(isFull) celebrarMeta(n,i,wasWeekDone);
         return;
       }
-      const hint=$('[data-hint]',card); if(hint) hint.textContent='Faltam '+(t-c);
+      const hint=$('[data-hint]',card); if(hint) hint.textContent=exHint(c,t);
       const rb=$('[data-resetex]',card); if(rb) rb.disabled=!c;
+      const menos=$('[data-d="-1"]',card);
+      if(menos){
+        // desativar o botão em foco joga o foco para o body: passa para o +1 antes
+        if(!c && document.activeElement===menos) $('[data-d="1"]',card)?.focus();
+        menos.disabled=!c;
+      }
+      // o resto da tela que depende da contagem: progresso da semana e "Zerar semana"
+      const wt=weekTotals(w), wf=$('[data-wkbar] .fill'), wx=$('[data-wktxt]');
+      if(wf) wf.style.width=pc(wt.pct)+'%';
+      if(wx) wx.textContent=wt.done+'/'+wt.goal;
+      const rw=$('#resetWeek'); if(rw) rw.disabled=!weekRaw(w);
     });
   });
   const rw=$('#resetWeek');
@@ -1762,13 +1860,16 @@ function exportarDB(sufixo=''){
    Antes de substituir desafios existentes, baixa um backup deles. */
 async function importarObjeto(o, confirmar=confirmarImportacao){
   if(o && o.challenges && typeof o.challenges==='object'){          // arquivo novo: todos os desafios
-    const novos=Object.keys(o.challenges).length, atuais=challengeList().length;
+    // normaliza ANTES de confirmar: a contagem do aviso é a do que vai entrar de fato, e um
+    // arquivo sem nenhum desafio aproveitável era aceito e trocava tudo por nada
+    const novoDB=normDB(o), novos=Object.keys(novoDB.challenges).length, atuais=challengeList().length;
+    if(!novos) throw new Error('nenhum desafio válido');
     if(atuais){
       if(!await confirmar({novos, atuais})) return false;
       exportarDB('backup-antes-de-importar');
     }
-    DB=normDB(o);
-    if(!DB.challenges[DB.active]) DB.active=Object.keys(DB.challenges)[0]||'';
+    DB=novoDB;
+    if(!temDesafio(DB, DB.active)) DB.active=Object.keys(DB.challenges)[0]||'';
     return true;
   }
   if(o && o.counts){                                                 // arquivo antigo: um desafio
@@ -1793,9 +1894,12 @@ function bindAjustes(){
   const host=$('#ajChList'); host && paintChallenges(host);
   $('#newChallengeBtn') && $('#newChallengeBtn').addEventListener('click',openOnboard);
   const rn=$('#chRename'), dono=S; let rtmr;   // o nome é do desafio aberto ao digitar
+  // mesma gravação pendente das notas: sair da tela ou fechar a aba logo após digitar
+  // perdia o nome novo
+  const gravarNome=()=>{ clearTimeout(rtmr); notesFlush=null;
+    dono.name=rn.value.trim().slice(0,60)||'Challenge 52'; save(); buildChrome(); };
   rn && rn.addEventListener('input',()=>{
-    clearTimeout(rtmr);
-    rtmr=setTimeout(()=>{ dono.name=rn.value.trim().slice(0,60)||'Challenge 52'; save(); buildChrome(); },400);
+    clearTimeout(rtmr); notesFlush=gravarNome; rtmr=setTimeout(gravarNome,400);
   });
 
   $$('[data-lvl]').forEach(b=>b.addEventListener('click',()=>trocarNivel(b.dataset.lvl)));
@@ -1852,16 +1956,37 @@ function stepLb(d){ lb.i=(lb.i+d+lb.imgs.length)%lb.imgs.length; paintLb(); }
 
 /* ═══════════════════ cronômetro ═══════════════════ */
 let timerCtx={week:null}, tSecs=30, tLeft=30, tRun=null;
+/* `tAlvo` = onde o +1 cai ao terminar: { dono, wn, i }, fixado no Iniciar. Antes o alvo era
+   lido da tela aberta NA HORA de terminar — o +1 caía em outra semana, sumia no painel ou,
+   numa semana sem aquele exercício, lançava erro a cada segundo (apito e uso de cronômetro
+   em loop). `tFim` = instante do fim: o tempo vem do relógio, não da contagem de ticks, que
+   atrasa com a aba em segundo plano. */
+let tAlvo=null, tFim=0;
+const restanteTimer = () => Math.max(0, Math.ceil((tFim-Date.now())/1000));
+/* Alvo escolhido no seletor da semana aberta. undefined = seletor fora da tela (não muda nada). */
+function alvoDoSeletor(){
+  const sel=$('#timerTarget');
+  if(!timerCtx.week || $('#timerTargetWrap').hidden || !sel) return undefined;
+  return sel.value==='' ? null : { dono:S, wn:timerCtx.week, i:Number(sel.value) };
+}
 /* `opts` = { ex, secs } quando aberto pelo botão das semanas de gesto: já vem apontado para o
    exercício cronometrado e com a duração da semana. Chamado pelo botão da barra recebe um Event. */
 function openTimer(opts){
   opts = opts && !(opts instanceof Event) ? opts : {};
-  const wrap=$('#timerTargetWrap'), sel=$('#timerTarget');
+  const wrap=$('#timerTargetWrap'), sel=$('#timerTarget'), nota=$('#timerAlvoNota');
   const w=timerCtx.week?week(timerCtx.week):null;
-  if(w){
+  // rodando com alvo de OUTRA semana: mostra para onde vai o +1 em vez de um seletor que mente
+  const alvoFora = tRun && tAlvo && tAlvo.wn!==timerCtx.week;
+  nota.hidden=!alvoFora;
+  if(alvoFora){
+    const ex=week(tAlvo.wn)?.ex[tAlvo.i];
+    nota.textContent = ex ? `Ao terminar, soma +1 em Semana ${tAlvo.wn} · ${ex.name}.` : '';
+    wrap.hidden=true;
+  } else if(w){
     sel.innerHTML='<option value="">Não contar — apenas cronometrar</option>'+
       w.ex.map((e,i)=>`<option value="${i}">${esc(e.name)}</option>`).join('');
-    sel.value = opts.ex!=null ? String(opts.ex) : (w.ex.length===1 ? '0' : '');
+    sel.value = opts.ex!=null ? String(opts.ex)
+      : (tRun && tAlvo && tAlvo.wn===w.n ? String(tAlvo.i) : (w.ex.length===1 ? '0' : ''));
     wrap.hidden=false;
   } else wrap.hidden=true;
   if(opts.secs && !tRun){ tSecs=opts.secs; tLeft=opts.secs; }   // não interrompe um cronômetro rodando
@@ -1904,22 +2029,35 @@ function paintTimer(){
   $('#timerStart').textContent = tRun?'Pausar':'Iniciar';
 }
 function tickTimer(){
-  tLeft--;
-  if(tLeft<=0){
-    beep(3);
-    if(S){ S.timerUses=(S.timerUses||0)+1; save(); checkBadges(); }
-    const sel=$('#timerTarget');
-    if(S && timerCtx.week && sel && sel.value!==''){
-      const i=Number(sel.value), wn=timerCtx.week;
-      bump(wn,i,1);
-      toast('+1 registrado', week(wn).ex[i].name);
-      // comparação exata: `includes('/semana/1')` também casava com /semana/12
-      if(location.hash==='#/semana/'+wn) route();
-    }
-    if($('#timerLoop').checked){ tLeft=tSecs; paintTimer(); return; }
-    clearInterval(tRun); tRun=null; tLeft=tSecs;
+  const resto=restanteTimer();
+  if(resto>0){ if(resto!==tLeft){ tLeft=resto; paintTimer(); } return; }
+  // Terminou. O estado do cronômetro é resolvido ANTES de qualquer efeito: se algo lançar
+  // erro depois, ele não fica rodando com tempo negativo.
+  let voltas=1;
+  if($('#timerLoop').checked){
+    // com a aba em segundo plano o tick pode chegar atrasado várias voltas de uma vez
+    voltas += Math.floor((Date.now()-tFim)/(tSecs*1000));
+    tFim += voltas*tSecs*1000; tLeft=restanteTimer();
+  } else { clearInterval(tRun); tRun=null; tLeft=tSecs; }
+  try{ concluirVoltas(voltas); } finally{ paintTimer(); }
+}
+function concluirVoltas(v){
+  beep(3);
+  const alvo=tAlvo, dono=alvo ? alvo.dono : S;
+  const vivo = c => c && temDesafio(DB, c.id) && DB.challenges[c.id]===c;
+  if(vivo(dono)){ dono.timerUses=(dono.timerUses||0)+v; withChallenge(dono, ()=>checkBadges()); save(); }
+  if(!alvo) return;
+  const w=week(alvo.wn), ex=w && w.ex[alvo.i];
+  if(!ex || !vivo(alvo.dono)){
+    tAlvo=null;
+    toast('Tempo esgotado', 'O exercício escolhido não existe mais; nada foi registrado.', 'timer');
+    return;
   }
-  paintTimer();
+  const real=withChallenge(alvo.dono, ()=>bump(alvo.wn, alvo.i, v));
+  if(real>0) toast(real>1 ? `+${real} registrados` : '+1 registrado', `Semana ${alvo.wn} · ${ex.name}`, 'check');
+  else withChallenge(alvo.dono, ()=>avisarLimite(w, alvo.i));   // antes: "+1 registrado" sem registrar
+  // comparação exata: `includes('/semana/1')` também casava com /semana/12
+  if(real && S===alvo.dono && location.hash==='#/semana/'+alvo.wn) route();
 }
 
 /* ═══════════════════ chrome ═══════════════════ */
@@ -1956,10 +2094,15 @@ $('#btnTheme').addEventListener('click',()=>{
   save(); applyTheme();
 });
 $('#timerStart').addEventListener('click',()=>{
-  if(tRun){ clearInterval(tRun); tRun=null; }
-  else { if(tLeft<=0) tLeft=tSecs; tRun=setInterval(tickTimer,1000); }
+  if(tRun){ tLeft=Math.max(1, restanteTimer()); clearInterval(tRun); tRun=null; }
+  else {
+    if(tLeft<=0) tLeft=tSecs;
+    const a=alvoDoSeletor(); if(a!==undefined) tAlvo=a;
+    tFim=Date.now()+tLeft*1000; tRun=setInterval(tickTimer,250);
+  }
   paintTimer();
 });
+$('#timerTarget').addEventListener('change',()=>{ const a=alvoDoSeletor(); if(a!==undefined) tAlvo=a; });
 $('#timerReset').addEventListener('click',()=>{ clearInterval(tRun); tRun=null; tLeft=tSecs; paintTimer(); });
 $$('#timerPresets button').forEach(b=>b.addEventListener('click',()=>{
   clearInterval(tRun); tRun=null; tSecs=Number(b.dataset.s); tLeft=tSecs; paintTimer();

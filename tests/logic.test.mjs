@@ -36,8 +36,8 @@ function elementoFalso() {
   return proxy;
 }
 
-function criarApp() {
-  const armazenamento = new Map();
+function criarApp(inicial = {}) {
+  const armazenamento = new Map(Object.entries(inicial));
   const localStorage = {
     getItem: k => (armazenamento.has(k) ? armazenamento.get(k) : null),
     setItem: (k, v) => { armazenamento.set(k, String(v)); },
@@ -73,7 +73,7 @@ function criarApp() {
   vm.runInContext(ler('app.js'), ctx, { filename: 'app.js' });
   // `const`/`let` do app ficam no escopo global do contexto, acessível por outro script nele
   const js = codigo => vm.runInContext(codigo, ctx);
-  return { ctx, js };
+  return { ctx, js, armazenamento };
 }
 
 /* Abre um desafio novo e limpo no nível indicado. */
@@ -195,8 +195,49 @@ test('desfazer: devolve somando ao atual, sem passar do limite', () => {
   const t = js('target(week(1), 0)');
   js(`S.counts['1:0'] = 2; devolver(S, '1:0', 5)`);
   assert.equal(js(`S.counts['1:0']`), 7);
-  js(`devolver(S, '1:0', ${t * 5})`);
-  assert.equal(js(`S.counts['1:0']`), t * 3);
+  js(`S.counts['1:0'] = ${t * 3 - 1}; devolver(S, '1:0', 5)`);
+  assert.equal(js(`S.counts['1:0']`), t * 3, 'o que é novo respeita o limite');
+});
+
+test('desfazer: o que foi removido volta inteiro, mesmo acima do limite', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  const t = js('target(week(1), 0)');
+  js(`delete S.counts['1:0']; devolver(S, '1:0', ${t * 5})`);
+  assert.equal(js(`S.counts['1:0']`), t * 5);
+});
+
+test('desfazer: recusa quando o desafio foi apagado ou substituído', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  js(`globalThis.__velho = S; DB = normDB({ v: 2, challenges: { x: { name: 'Outro' } }, active: 'x' }); syncS()`);
+  assert.equal(js('podeDesfazer(__velho)'), false);
+  assert.equal(js('podeDesfazer(S)'), true);
+});
+
+test('registro: contagem acima do limite (nível trocado) não é cortada por um clique', () => {
+  const { js } = criarApp();
+  comDesafio(js, 'HARDCORE');
+  js(`S.counts['1:0'] = 400; S.log[today()] = 400; S.level = 'LIGHT'`);
+  assert.ok(js('target(week(1), 0) * 3') < 400);
+  assert.equal(js('bump(1, 0, 1)'), 0, '+1 no limite não registra nem corta');
+  assert.equal(js(`S.counts['1:0']`), 400);
+  assert.equal(js('bump(1, 0, -1)'), -1, 'remover tira só 1');
+  assert.equal(js(`S.counts['1:0']`), 399);
+  assert.equal(js('S.log[today()]'), 399);
+});
+
+test('conquistas: as ganhas hoje saem se a correção desfaz a condição; as antigas ficam', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  const t = js('target(week(1), 1)');
+  js(`bump(1, 1, ${t * 3})`);                         // engano: digita demais
+  assert.ok(js('S.badges.primeiro') && js('S.badges.maratona'), 'liberou primeiro traço e maratona');
+  js(`bump(1, 1, ${-(t * 3 - 1)})`);                   // corrige para 1
+  assert.equal(js('S.badges.maratona'), undefined, 'maratona de engano sai');
+  assert.ok(js('S.badges.primeiro'), 'o que ainda vale fica');
+  js(`S.badges.cem = '2020-01-01'; revisarConquistas()`);
+  assert.equal(js('S.badges.cem'), '2020-01-01', 'conquista de outro dia não é revista');
 });
 
 test('troca de nível: calcula o impacto sem alterar o desafio', () => {
@@ -256,6 +297,126 @@ test('importação: arquivo antigo vira desafio novo; formato estranho é recusa
   await js(`importarObjeto({ id: '${idAtual}', level: 'LIGHT', counts: { '1:0': 3 } }, () => true)`);
   assert.equal(js('challengeList().length'), 2, 'não pode sobrescrever o desafio existente');
   await assert.rejects(() => js(`importarObjeto({ foo: 1 }, () => true)`));
+});
+
+/* ═══════════════ segurança e robustez dos dados ═══════════════ */
+
+test('id de desafio: aspas e símbolos não entram no HTML; vira id novo e seguro', () => {
+  const { js } = criarApp();
+  const db = js(`normDB({ v: 2, active: 'x" onmouseover="alert(1)', challenges: {
+      'x" onmouseover="alert(1)': { id: 'x" onmouseover="alert(1)', name: 'A' } } })`);
+  const ids = Object.keys(db.challenges);
+  assert.equal(ids.length, 1);
+  assert.match(ids[0], /^[\w-]{1,40}$/);
+  assert.equal(db.active, ids[0], 'o active acompanha o id trocado');
+});
+
+test('active com nome de propriedade do protótipo não derruba o app', () => {
+  const salvo = JSON.stringify({ v: 2, active: 'toString', challenges: { a: { id: 'a', name: 'A' } } });
+  const { js } = criarApp({ 'c52.db.v2': salvo });
+  assert.equal(js('DB.active'), '');
+  assert.equal(js('S'), null);
+  assert.equal(js(`temDesafio(DB, 'constructor')`), false);
+  assert.equal(js(`temDesafio(DB, 'a')`), true);
+});
+
+test('ids duplicados: os dois desafios sobrevivem', () => {
+  const { js } = criarApp();
+  const db = js(`normDB({ v: 2, active: 'b', challenges: {
+      a: { id: 'x', name: 'A', counts: { '1:0': 5 } },
+      b: { id: 'x', name: 'B' } } })`);
+  const nomes = Object.values(db.challenges).map(c => c.name).sort();
+  assert.deepEqual(nomes, ['A', 'B']);
+  assert.equal(db.challenges[db.active].name, 'B', 'o active "b" (chave) segue o desafio B, com id novo');
+});
+
+test('importação: arquivo sem nenhum desafio válido é recusado e não apaga nada', async () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  for (const ruim of ['{ challenges: {} }', '{ challenges: { a: 5 } }', '{ challenges: [] }']) {
+    await assert.rejects(() => js(`importarObjeto(${ruim}, () => true)`), ruim);
+    assert.equal(js('challengeList().length'), 1, ruim);
+  }
+});
+
+test('carregamento: JSON corrompido é guardado e o formato antigo não volta no lugar', () => {
+  const v1 = JSON.stringify({ level: 'LIGHT', counts: { '1:0': 9 } });
+  const { js, armazenamento } = criarApp({ 'c52.db.v2': '{quebrado', 'c52.state.v1': v1 });
+  assert.equal(js('challengeList().length'), 0, 'não ressuscita o v1');
+  assert.equal(armazenamento.get('c52.db.v2.corrupt'), '{quebrado', 'cópia do texto bruto');
+});
+
+test('migração v1: notas sem contagens migram, e o som desligado continua desligado', () => {
+  const v1 = JSON.stringify({ level: 'HEAVY', notes: { 3: 'luz de cima' }, sound: false, keys: false });
+  const { js } = criarApp({ 'c52.state.v1': v1 });
+  assert.equal(js('challengeList().length'), 1);
+  assert.equal(js('S.notes[3]'), 'luz de cima');
+  assert.equal(js('S.level'), 'HEAVY');
+  assert.equal(js('DB.sound'), false);
+  assert.equal(js('DB.keys'), false);
+});
+
+test('nome só com espaços vira o nome padrão', () => {
+  const { js } = criarApp();
+  js(`DB = emptyDB(); syncS(); createChallenge({ name: '   ', level: 'STANDARD', startDate: '' })`);
+  assert.equal(js('S.name'), 'Challenge 52');
+});
+
+/* ═══════════════ cronômetro ═══════════════ */
+
+test('cronômetro: o +1 cai no exercício fixado no Iniciar, não na tela aberta', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  js(`timerCtx = { week: 22 }; tAlvo = { dono: S, wn: 20, i: 0 }; concluirVoltas(1)`);
+  assert.equal(js(`S.counts['20:0']`), 1);
+  assert.equal(js(`S.counts['22:0']`), undefined);
+  assert.equal(js('S.timerUses'), 1);
+});
+
+test('cronômetro: alvo inexistente não lança erro nem registra', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  js(`tAlvo = { dono: S, wn: 3, i: 7 }`);
+  assert.doesNotThrow(() => js('concluirVoltas(1)'));
+  assert.equal(js('tAlvo'), null, 'alvo inválido é descartado');
+  assert.deepEqual({ ...js('S.counts') }, {});
+});
+
+test('cronômetro: desafio apagado durante a contagem não recebe registro', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  js(`globalThis.__velho = S; tAlvo = { dono: S, wn: 1, i: 0 }; deleteChallenge(S.id); concluirVoltas(1)`);
+  assert.equal(js(`__velho.counts['1:0']`), undefined);
+});
+
+test('cronômetro: o tempo vem do relógio — 25 min continuam certos com a aba parada', () => {
+  const { js } = criarApp();
+  js(`tFim = Date.now() + 25 * 60e3`);
+  assert.equal(js('restanteTimer()'), 1500);
+  js(`tFim = Date.now() - 5000`);
+  assert.equal(js('restanteTimer()'), 0, 'atrasado não fica negativo');
+});
+
+/* ═══════════════ datas e textos ═══════════════ */
+
+test('cronograma: a semana vira à meia-noite e os dias restantes contam hoje', () => {
+  const { js } = criarApp();
+  const dia = n => js(`iso(new Date(Date.now() + (${n}) * 864e5))`);
+  comDesafio(js, 'STANDARD', dia(0));
+  assert.equal(js('weekDates(1).active'), true, 'começa hoje: ativa desde já');
+  assert.equal(js('weekDates(1).diasRest'), 7);
+  comDesafio(js, 'STANDARD', dia(-1));
+  assert.equal(js('weekDates(1).diasRest'), 6, '2º dia: faltam 6 contando hoje');
+  comDesafio(js, 'STANDARD', dia(-7));
+  assert.equal(js('weekDates(1).active'), false, 'no 8º dia a semana 1 já acabou');
+  assert.equal(js('weekDates(2).active'), true);
+});
+
+test('texto do exercício: depois da meta mostra o extra, nunca "Faltam" negativo', () => {
+  const { js } = criarApp();
+  assert.equal(js('exHint(40, 50)'), 'Faltam 10');
+  assert.equal(js('exHint(50, 50)'), 'Meta batida');
+  assert.equal(js('exHint(60, 50)'), 'Meta batida · +10 extra');
 });
 
 /* ═══════════════ CSS ═══════════════ */

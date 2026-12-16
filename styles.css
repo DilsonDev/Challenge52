@@ -283,8 +283,6 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
   border-bottom:.5px solid var(--separator); background:none; width:100%; text-align:left;
   font-family:inherit; font-size:var(--fs-body); color:var(--label); border-left:0; border-right:0; border-top:0}
 .list__row:last-child{border-bottom:0}
-.list__row--tap{cursor:pointer; transition:background .12s linear}
-.list__row--tap:active{background:var(--bg-fill)}
 .list__val{margin-left:auto; color:var(--label-2); display:flex; align-items:center; gap:6px}
 
 /* ══════════════════ botões ══════════════════ */
@@ -349,7 +347,6 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
 .pill--neutral{background:var(--bg-fill); color:var(--label)}
 .pill--success{background:var(--green-tint); color:var(--green)}
 .pill--warning{background:var(--orange-tint); color:var(--orange)}
-.pill--filled{background:var(--blue-fill); color:#fff}
 /* pílula que é botão: azul-texto sobre tint, como os controles tocáveis do iOS. Regra do app:
    texto azul = interativo. Rótulos de status são neutros, para não parecerem botões. */
 .pill--action{border:0; cursor:pointer; font-family:inherit; font-weight:600;
@@ -411,8 +408,10 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
 .wk:hover{background:var(--bg-elevated); transform:translateY(-2px); color:var(--label)}
 .wk:active{transform:scale(.985)}
 .wk__top{display:flex; align-items:center; justify-content:space-between; gap:8px}
-.wk__t{font-size:var(--fs-subhead); line-height:20px; font-weight:590; color:var(--label);
-  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+/* Título inteiro: cortar em 2 linhas escondia o que diferencia uma semana da outra
+   ("Caixas cortadas, cilindros cortados e…"). flex:1 empurra barra e rodapé para baixo,
+   alinhados entre os cards da mesma linha. */
+.wk__t{font-size:var(--fs-subhead); line-height:20px; font-weight:590; color:var(--label); flex:1}
 .wk__foot{display:flex; align-items:center; justify-content:space-between; gap:8px;
   font-size:var(--fs-caption); color:var(--label-2)}
 .wk--done{background:var(--green-tint)}
@@ -432,6 +431,9 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
   border-radius:8px; cursor:text; font-variant-numeric:tabular-nums;
   text-decoration:underline dotted 2px; text-decoration-color:var(--separator-opaque); text-underline-offset:6px}
 .ex__num:hover{background:var(--bg-fill)}
+/* alvo de toque de 44px de altura (o número em si tem 28px) sem mudar o desenho */
+.ex__num{position:relative}
+.ex__num::after{content:''; position:absolute; inset:-8px -4px}
 .ex__input{font:inherit; color:var(--label); width:4.2ch; min-width:3ch; padding:0 6px; margin:-2px 0;
   border:0; border-radius:8px; background:var(--bg-fill); font-variant-numeric:tabular-nums;
   outline:2px solid var(--blue); outline-offset:1px; -moz-appearance:textfield}
@@ -533,7 +535,12 @@ main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
   border-radius:var(--r-card); transition:transform .2s var(--ease-out)}
 .badge b{display:block; font-size:var(--fs-headline); font-weight:600; color:var(--label)}
 .badge p{margin:3px 0 0; font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label-2)}
-.badge--locked{opacity:.42}
+/* Bloqueada se distingue pela forma (fundo vazio, só o contorno) e por texto, não por
+   opacidade: a animação de entrada (.rv) termina em opacity:1 e anulava o .42 de antes. */
+.badge--locked{background:transparent; box-shadow:inset 0 0 0 1.5px var(--separator-opaque)}
+.badge--locked b{color:var(--label-2)}
+.badge--locked .badge__ico{background:transparent; box-shadow:inset 0 0 0 1.5px var(--separator)}
+.badge--locked .badge__ico{opacity:.45}
 .badge__ico{width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
   font-size:21px; background:var(--bg-fill); flex-shrink:0}
 .badge--got .badge__ico{background:var(--blue-tint)}
@@ -647,8 +654,6 @@ body.keys-off .foot__letters{display:none}
 .clockring .bg{stroke:var(--bg-fill)}
 .clockring .fg{stroke:var(--blue); stroke-linecap:round; transition:stroke-dasharray .95s linear}
 .clockring.ending .fg{stroke:var(--red); transition:stroke-dasharray .95s linear,stroke .3s}
-.chips{display:flex; gap:6px; flex-wrap:wrap; justify-content:center}
-.chips.actions{justify-content:flex-end}
 
 /* visor de prompts */
 .lb{background:rgba(0,0,0,.92); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px)}
@@ -796,3 +801,17 @@ kbd{font-family:var(--font); font-size:11px; font-weight:590; padding:2px 6px;
 .ring__pct{display:block; color:var(--blue)}
 .roleta__out{margin:16px 0 0; min-height:var(--lh-headline)}
 .badge__quando{margin-top:8px; color:var(--blue); font-weight:600}
+.badge__quando--falta{color:var(--label-2); font-weight:500; display:flex; align-items:center; gap:4px}
+
+/* Ajustes · Dados: backup em par, zerar separado */
+.dados__par{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.dados__par .btn{width:100%}
+.dados__zerar{margin-top:18px; padding-top:16px; border-top:.5px solid var(--separator)}
+
+/* Onboarding · passo 3: resumo do desafio antes de criar (a classe existia sem estilo) */
+.obsum{margin:0; padding:2px 16px; background:var(--bg-fill); border-radius:14px}
+.obsum>div{display:flex; justify-content:space-between; align-items:baseline; gap:16px;
+  padding:11px 0; border-bottom:.5px solid var(--separator); font-size:var(--fs-subhead)}
+.obsum>div:last-child{border-bottom:0}
+.obsum dt{color:var(--label-2)}
+.obsum dd{margin:0; font-weight:600; color:var(--label); text-align:right; min-width:0; overflow-wrap:anywhere}
