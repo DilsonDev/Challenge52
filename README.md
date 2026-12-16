@@ -3,27 +3,33 @@
 App local (HTML + CSS + JS, sem dependências) para percorrer o Challenge 52: consultar o material
 de estudo, registrar volume de desenho e acompanhar progresso.
 
-Interface no estilo de um **zine em risografia** (a direção C de `explorations/`):
+Interface construída segundo as **Apple Human Interface Guidelines**:
 
-- **Tintas** — rosa fluorescente e azul sobre papel creme, com um preto-azulado para texto e
-  contorno. Amarelo marca destaque e o que é clicável na capa; verde marca o que está concluído.
-  Rosa e azul vivos aparecem só como superfície: texto colorido usa as variantes escuras
-  (`--rosa-txt`, `--azul-txt`), com 4,5:1 ou mais sobre o papel.
-- **Impressão** — contorno de 2px e sombra deslocada sem desfoque, como uma segunda tinta fora de
-  registro. Pressionar um botão o "imprime" sobre a sombra. Progresso é tinta rosa com retícula
-  azul sobreposta (`mix-blend-mode`); no tema escuro a sobreposição passa de `multiply` a `screen`.
-- **Capa do painel** — título com as tintas desalinhadas, composição de formas sobrepostas com um
-  selo giratório do percentual do ano, e uma faixa rolante com as próximas semanas. Tudo isso é
-  decorativo para o leitor de tela: ele ouve "Semana N de 52" e o percentual em texto.
-- **Tipografia** — Bricolage Grotesque (títulos e corpo) e DM Mono (rótulos, pílulas, rodapé),
-  carregadas do Google Fonts. **Sem internet, o app continua funcionando** com as fontes do sistema.
-- **Estrutura** — a mesma da versão anterior: toolbar em largura regular, tab bar no rodapé abaixo
-  de 833px, janelas que sobem do rodapé no celular, alertas centralizados, alvos de 44px em tela
-  de toque (`pointer:coarse`).
-- **Tokens** — os nomes (`--blue`, `--label`, `--bg`…) foram mantidos; só os valores mudaram. O JS
-  não usa cor nenhuma diretamente, então trocar o visual é trocar o `styles.css`.
+- **Tipografia** — pilha do sistema (SF Pro nos aparelhos Apple), escala de tipo do iOS
+  (Large Title 34 → Caption 11), numerais tabulares nos contadores. Sem webfont: a fonte é a do
+  sistema, como o HIG manda.
+- **Cor** — System Colors da Apple, com hierarquia semântica (`label`/`secondaryLabel`,
+  `systemGroupedBackground`/`secondarySystemGroupedBackground`).
+- **Elevação** — por material e hierarquia de fundo, não por sombra: barras usam vibrancy
+  (`backdrop-filter`), cards são superfícies claras sobre o fundo agrupado, e sombra só em
+  sheets e notificações flutuantes.
+- **Navegação** — toolbar translúcida em largura regular, **tab bar** no rodapé em largura
+  compacta (≤833px), com `safe-area-inset`.
+- **Componentes** — lista agrupada com separadores hairline, segmented control (filtros e durações),
+  switch do iOS, stepper unido nos contadores, sheets que sobem do rodapé com grabber no compacto.
+- **Alvo de 44×44pt** em telas de toque (`pointer:coarse`). Com mouse, os controles compactos têm
+  30–34px, acima dos 24px do WCAG 2.5.8.
+- **Alertas** no padrão `UIAlertController`: centralizados também no iPhone, ação segura em negrito,
+  destrutiva em vermelho. Substituem o `confirm()` do navegador.
 
-Contraste medido com composição de alpha nos dois temas, em todas as telas: zero falhas de texto.
+### Uma divergência consciente do HIG
+
+O `systemBlue` da Apple (`#007AFF`) dá **4,02:1** com texto branco e reprovaria WCAG 1.4.3 (AA) nos
+botões de 17px. O app usa dois azuis: `--blue` para texto e ícones sobre fundo (o `#0A84FF` da Apple
+no escuro, 4,66:1 sobre `#1C1C1E`) e `--blue-fill` para superfícies que recebem texto branco
+(`#0071E3`, o azul do apple.com, 4,70:1 no claro; `#0A6FD8`, 4,91:1 no escuro). Verde
+(`systemGreen` → `#1E7B34`) e vermelho (`#FF3B30` → `#D70015`) recebem o mesmo tratamento no claro.
+Todos os contrastes foram medidos com composição de alpha, nos dois temas.
 
 ## Abrir
 
@@ -107,8 +113,8 @@ Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
 - **Foco** usa `outline` (não `border-color`), porque botões plain e de ícone não têm borda para
   colorir. Anel azul de 3px com offset, branco sobre o visor de prompts.
-- **Cor de texto ≠ tinta** — `--blue`/`--rosa-txt` para texto; `--blue-fill`/`--rosa` só como
-  superfície, com texto escuro por cima (ver o topo).
+- **Dois azuis** — `--blue` para texto/ícones e `--blue-fill` para superfícies com texto branco;
+  ver a divergência medida do HIG documentada no topo.
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.
@@ -146,8 +152,9 @@ reabre o cronômetro.
 
 ```
 index.html    estrutura, toolbar, tab bar e sheets
-styles.css    tokens de risografia (tintas, tipo, contorno), componentes, light/dark
-explorations/ as três direções de layout estudadas (A caderno, B galeria, C risografia)
+styles.css    tokens do HIG (cor, tipo, raio, material), componentes, light/dark
+explorations/ três direções de layout estudadas (A caderno, B galeria, C risografia); a C foi
+              aplicada e depois revertida para o HIG — está no histórico do git (2fe2d0c…2d74c4d)
 app.js        desafios, onboarding, progresso, XP, conquistas, cronômetro, roteamento
 data.js       12 meses, 52 semanas, exercícios e metas — gerado do PDF, não editar à mão
 prompts/      131 páginas originais de prompt e exemplos (w01_1.jpg … w52_2.jpg), usadas no visor

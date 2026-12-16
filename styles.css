@@ -1,126 +1,123 @@
 /* ══════════════════════════════════════════════════════════════════════════
    Challenge 52 — Diário de Treino
-   Direção visual: zine em risografia.
+   UI segundo as Apple Human Interface Guidelines.
 
-   · Duas tintas principais (rosa fluorescente e azul) sobre papel creme, com um
-     preto-azulado de risografia para texto e contorno. Amarelo e verde entram
-     como terceira e quarta tinta: destaque e "concluído".
-   · Cor de texto nunca é a tinta pura: rosa e azul vivos só aparecem como
-     superfície. Texto colorido usa a variante escura (`--*-txt`), medida em
-     4,5:1 ou mais sobre o papel. No escuro, o papel vira tinta e as cores sobem.
-   · Contorno de 2px e sombra deslocada sem desfoque, como impressão: a sombra
-     é a segunda tinta fora de registro.
-   · Tipografia: Bricolage Grotesque (títulos e corpo) e DM Mono (rótulos,
-     pílulas, números de apoio). Sem internet caem para fontes do sistema.
-   · Alvos de toque: 44px em `pointer:coarse` (bloco no fim do arquivo).
-   · Os nomes de token (--blue, --label, --bg…) foram mantidos do sistema
-     anterior: o JS e os testes dependem deles; só os valores mudaram.
+   Decisões de fidelidade:
+   · Tipografia = pilha do sistema (SF Pro nos aparelhos Apple), escala de tipo
+     do iOS (Large Title 34 → Caption 11), sem webfont.
+   · Cor = System Colors da Apple, com uma ressalva medida: systemBlue #007AFF dá
+     apenas 4.02:1 com branco e reprovaria 1.4.3 em texto de 17px. Daí dois azuis:
+     `--blue` para texto/ícones sobre fundo (o #0A84FF da Apple no escuro,
+     4.66:1 sobre #1C1C1E) e `--blue-fill` para superfícies que recebem texto
+     branco (#0071E3 no claro = 4.70:1; #0A6FD8 no escuro = 4.91:1).
+     Verde e vermelho recebem o mesmo tratamento.
+   · Elevação por material e hierarquia de fundo (agrupado), não por sombra.
+   · Raio contínuo generoso: 10 em controles, 12–14 em cards, 20+ em sheets.
+   · Alvos: 44×44pt em ponteiro de toque (`pointer:coarse`), como o HIG pede para
+     iOS/iPadOS. Com mouse os controles compactos ficam em 30–34px, acima dos 24px
+     do WCAG 2.5.8 (AA). Ver o bloco "alvos de toque" no fim do arquivo.
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root{
-  /* ── tintas ── */
-  --papel:#F7F1E6;  --papel-2:#FFFBF4;
-  --ink:#1F1A2E;    --ink-fixed:#1F1A2E;      /* ink-fixed: texto sobre figurinhas, igual nos dois temas */
-  --rosa:#FF48B0;   --rosa-txt:#C2187A;  --rosa-tint:#FFE1F1;
-  --azul:#3255E6;   --azul-txt:#2643C4;  --azul-tint:#E2E7FD;
-  --amarelo:#FFE14D;                     --amarelo-tint:#FFF4BF;
-  --verde:#00B868;  --verde-txt:#0A7442; --verde-tint:#DDF4E7;
-  --vermelho:#F15060; --vermelho-txt:#C2263A; --vermelho-tint:#FDE3E6;
-  --lilas:#BCC8FF;
-  --blend:multiply;                       /* sobreposição de tinta; no escuro vira screen */
+  /* ── System Colors (light) ── */
+  /* #0066CC, o azul de link do apple.com: o #0071E3 dava 4,21:1 sobre o fundo agrupado #F2F2F7 */
+  --blue:#0066CC;            --blue-press:#0057B8;    --blue-tint:#E8F1FD;
+  /* superfície que recebe texto branco. No escuro precisa ser mais fechada que
+     o systemBlue da Apple: #0A84FF com branco dá só 3.65:1. */
+  --blue-fill:#0071E3;
+  --green:#1E7B34;           --green-tint:#E7F4EA;
+  --green-fill:#1E7B34;      /* superfícies com texto branco: 5,33:1 */
+  --red:#D70015;             --red-tint:#FDE8E9;
+  --orange:#8F5A00;          --orange-tint:#FFF8E6;
+  --indigo:#4B49B8;          --indigo-tint:#ECECFB;
+  --purple:#8944AB;          --purple-tint:#F6EBFA;
 
-  /* ── tokens semânticos (nomes herdados) ── */
-  --blue:var(--azul-txt);    --blue-press:#1E36A8;    --blue-tint:var(--azul-tint);
-  --blue-fill:var(--azul);   --on-blue:#FFFBF4;        /* papel sobre azul: 5,2:1 */
-  --green:var(--verde-txt);  --green-tint:var(--verde-tint);
-  --green-fill:var(--verde); --on-green:var(--ink-fixed);
-  --red:var(--vermelho-txt); --red-tint:var(--vermelho-tint);
-  --orange:#7A5200;          --orange-tint:var(--amarelo-tint);
-  --indigo:var(--azul-txt);  --indigo-tint:var(--azul-tint);
-  --purple:var(--rosa-txt);  --purple-tint:var(--rosa-tint);
-  --accent:var(--rosa);      --on-accent:var(--ink-fixed);   /* tinta sobre rosa: 6,0:1 */
+  /* ── Efeitos (confete): System Colors vivas da Apple. Decorativas, sem texto,
+     então não precisam das variantes escurecidas usadas em texto. ── */
+  --fx-1:#007AFF; --fx-2:#34C759; --fx-3:#FF9500; --fx-4:#AF52DE; --fx-5:#FF2D55; --fx-6:#5AC8FA;
 
-  /* confete: as tintas da impressão */
-  --fx-1:var(--rosa); --fx-2:var(--azul); --fx-3:var(--amarelo); --fx-4:var(--verde); --fx-5:#FF6C2F; --fx-6:var(--ink);
+  /* ── Labels ── */
+  --label:#000000;
+  --label-2:#6C6C70;         /* secondaryLabel opaco: 5.23:1 */
+  --label-3:#8A8A8E;         /* tertiaryLabel — só decorativo */
+  --label-inverted:#FFFFFF;
 
-  --label:var(--ink);
-  --label-2:#55506A;
-  --label-3:#8C879B;
-  --label-inverted:var(--papel);
+  /* ── Backgrounds (grouped) ── */
+  --bg:#F2F2F7;              /* systemGroupedBackground */
+  --bg-elevated:#FFFFFF;     /* secondarySystemGroupedBackground */
+  --bg-fill:rgba(120,120,128,.12);      /* tertiary fill: trilhas, segmented */
+  --bg-fill-2:rgba(120,120,128,.2);
+  --separator:rgba(60,60,67,.29);
+  --separator-opaque:#C6C6C8;
 
-  --bg:var(--papel);
-  --bg-elevated:var(--papel-2);
-  --bg-fill:rgba(31,26,46,.07);
-  --bg-fill-2:rgba(31,26,46,.13);
-  --separator:rgba(31,26,46,.24);
-  --separator-opaque:#CFC6B8;
-  --line:var(--ink);                       /* contorno de impressão */
+  /* ── Material (vibrancy) ── */
+  --material:rgba(249,249,249,.82);
+  --material-border:rgba(0,0,0,.08);
 
-  --material:rgba(247,241,230,.92);
-  --material-border:var(--ink);
-
-  /* ── tipografia ── */
-  --font:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
-  --font-rounded:var(--font);
-  --mono:"DM Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --fs-large-title:44px;  --lh-large-title:44px;
-  --fs-title1:30px;       --lh-title1:32px;
-  --fs-title2:24px;       --lh-title2:27px;
-  --fs-title3:20px;       --lh-title3:24px;
+  /* ── Tipografia: escala iOS ── */
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",
+         "Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-rounded:-apple-system,ui-rounded,"SF Pro Rounded","SF Pro Display",var(--font);
+  --fs-large-title:34px;  --lh-large-title:41px;
+  --fs-title1:28px;       --lh-title1:34px;
+  --fs-title2:22px;       --lh-title2:28px;
+  --fs-title3:20px;       --lh-title3:25px;
   --fs-headline:17px;     --lh-headline:22px;
-  --fs-body:17px;         --lh-body:25px;
-  --fs-callout:16px;      --lh-callout:22px;
-  --fs-subhead:15px;      --lh-subhead:21px;
+  --fs-body:17px;         --lh-body:22px;
+  --fs-callout:16px;      --lh-callout:21px;
+  --fs-subhead:15px;      --lh-subhead:20px;
   --fs-footnote:13px;     --lh-footnote:18px;
   --fs-caption:12px;      --lh-caption:16px;
-  --fs-caption2:11px;     --lh-caption2:14px;
+  --fs-caption2:11px;     --lh-caption2:13px;
 
-  /* ── forma ── */
-  --r-control:999px; --r-card:22px; --r-sheet:26px; --r-small:10px; --r-pill:9999px;
-  --stroke:2px;
-  --shadow-menu:5px 5px 0 var(--ink);
-  --shadow-sheet:7px 7px 0 var(--ink);
-  --offset:4px 4px 0 var(--ink);
-  --offset-azul:4px 4px 0 var(--azul);
+  /* ── Raio ── */
+  --r-control:10px; --r-card:14px; --r-sheet:22px; --r-small:8px; --r-pill:9999px;
 
-  --ease:cubic-bezier(.2,.9,.25,1);
+  /* ── Sombra (usada com parcimônia: só material flutuante) ── */
+  --shadow-menu:0 10px 32px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  --shadow-sheet:0 24px 60px rgba(0,0,0,.24);
+
+  /* ── Movimento: curvas do iOS ── */
+  --ease:cubic-bezier(.32,.72,0,1);      /* padrão / sheets */
   --ease-out:cubic-bezier(.25,.1,.25,1);
-  --spring:cubic-bezier(.34,1.5,.6,1);
+  --spring:cubic-bezier(.34,1.4,.64,1);
 
-  --gutter:24px;
+  --gutter:20px;
 }
 
-@media (max-width:833px){
+@media (max-width:833px){          /* compact width (iPhone) */
   :root{
-    --fs-large-title:34px; --lh-large-title:35px;
-    --fs-title1:26px;      --lh-title1:28px;
-    --fs-title2:21px;      --lh-title2:24px;
+    --fs-large-title:30px; --lh-large-title:36px;
+    --fs-title1:24px;      --lh-title1:30px;
+    --fs-title2:20px;      --lh-title2:25px;
     --gutter:16px;
   }
 }
 
-/* escuro: o papel vira tinta, as cores sobem de tom e a sobreposição passa a somar luz */
 :root[data-theme="dark"], .dark{
-  --papel:#17141F;  --papel-2:#221E2D;
-  --ink:#F4EEE3;
-  --rosa:#FF5CB8;   --rosa-txt:#FF8ACB;  --rosa-tint:rgba(255,92,184,.16);
-  --azul:#6684FF;   --azul-txt:#9FB2FF;  --azul-tint:rgba(102,132,255,.18);
-  --amarelo:#FFE14D;                     --amarelo-tint:rgba(255,225,77,.14);
-  --verde:#2FD08A;  --verde-txt:#5FE0A6; --verde-tint:rgba(47,208,138,.15);
-  --vermelho:#FF6B78; --vermelho-txt:#FF8C96; --vermelho-tint:rgba(255,107,120,.16);
-  --blend:screen;
-
-  --blue-press:#C3CEFF;
-  --on-blue:var(--ink-fixed);             /* tinta escura sobre #6684FF: 5,3:1 */
-  --orange:#FFD84D;
-
-  --label-2:#B9B3C8;
-  --label-3:#7A7489;
-  --bg-fill:rgba(244,238,227,.08);
-  --bg-fill-2:rgba(244,238,227,.15);
-  --separator:rgba(244,238,227,.26);
-  --separator-opaque:#3A3546;
-  --material:rgba(23,20,31,.92);
+  --blue:#0A84FF;            --blue-press:#409CFF;    --blue-tint:rgba(10,132,255,.16);
+  --blue-fill:#0A6FD8;       /* branco sobre este: 4.91:1 */
+  --green:#30D158;           --green-tint:rgba(48,209,88,.16);
+  --green-fill:#1E7B34;      /* branco sobre #30D158 dava 2,02:1 */
+  --red:#FF453A;             --red-tint:rgba(255,69,58,.16);
+  --orange:#FFD60A;          --orange-tint:rgba(255,214,10,.14);
+  --indigo:#7D7AFF;          --indigo-tint:rgba(94,92,230,.18);
+  --purple:#DA8FFF;          --purple-tint:rgba(191,90,242,.16);
+  --fx-1:#0A84FF; --fx-2:#30D158; --fx-3:#FF9F0A; --fx-4:#BF5AF2; --fx-5:#FF375F; --fx-6:#64D2FF;
+  --label:#FFFFFF;
+  --label-2:#A1A1A6;   /* secondaryLabel um passo mais claro: 4.5:1 até sobre fill */
+  --label-3:#68686C;
+  --label-inverted:#000000;
+  --bg:#000000;
+  --bg-elevated:#1C1C1E;
+  --bg-fill:rgba(120,120,128,.24);
+  --bg-fill-2:rgba(120,120,128,.36);
+  --separator:rgba(84,84,88,.6);
+  --separator-opaque:#38383A;
+  --material:rgba(30,30,32,.8);
+  --material-border:rgba(255,255,255,.1);
+  --shadow-menu:0 10px 32px rgba(0,0,0,.5);
+  --shadow-sheet:0 24px 60px rgba(0,0,0,.6);
 }
 
 /* ══════════════════ base ══════════════════ */
@@ -128,447 +125,438 @@
 html{overflow-x:clip; -webkit-text-size-adjust:100%}
 body{
   margin:0; overflow-x:clip;
-  background-color:var(--bg); color:var(--label);
-  /* grão de papel */
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .25 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:var(--bg); color:var(--label);
   font-family:var(--font); font-size:var(--fs-body); line-height:var(--lh-body);
-  font-optical-sizing:auto; letter-spacing:-.005em;
+  letter-spacing:-.01em;
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
 }
-h1,h2,h3,h4{margin:0; color:var(--label); letter-spacing:-.03em}
+h1,h2,h3,h4{margin:0; color:var(--label); letter-spacing:-.022em}
 a{color:var(--blue); text-decoration:none}
 a:hover{text-decoration:none}
 svg{flex-shrink:0}
-::selection{background:var(--amarelo); color:var(--ink-fixed)}
+::selection{background:var(--blue-tint)}
 
-:focus-visible{outline:3px solid var(--azul); outline-offset:3px; border-radius:var(--r-small)}
+/* foco: anel azul, o padrão de teclado do macOS.
+   outline (não border-color) para funcionar em controles sem borda. */
+:focus-visible{outline:3px solid var(--blue); outline-offset:2px; border-radius:var(--r-small)}
+.dark :focus-visible{outline-color:var(--blue)}
 .lb__nav:focus-visible,.lb__x:focus-visible{outline-color:#fff}
 
 .sr-only{position:absolute!important; width:1px; height:1px; padding:0; margin:-1px;
   overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
 .skip{position:fixed; top:10px; left:10px; z-index:1300; transform:translateY(-180%);
-  background:var(--amarelo); color:var(--ink-fixed); padding:12px 18px; border-radius:var(--r-pill);
-  border:var(--stroke) solid var(--ink-fixed); font-size:var(--fs-subhead); font-weight:700;
-  box-shadow:var(--shadow-menu); transition:transform .3s var(--ease)}
-.skip:focus{transform:translateY(0); color:var(--ink-fixed)}
+  background:var(--blue-fill); color:#fff; padding:12px 18px; border-radius:var(--r-control);
+  font-size:var(--fs-subhead); font-weight:600; box-shadow:var(--shadow-menu);
+  transition:transform .3s var(--ease)}
+.skip:focus{transform:translateY(0); color:#fff}
 #app:focus{outline:none}
 
 /* ══════════════════ tipografia ══════════════════ */
-.h-2xl,.h-xl{font-size:var(--fs-large-title); line-height:var(--lh-large-title); font-weight:800;
-  letter-spacing:-.045em}
-.h-lg{font-size:var(--fs-title1); line-height:var(--lh-title1); font-weight:800; letter-spacing:-.04em}
-.h-md{font-size:var(--fs-title2); line-height:var(--lh-title2); font-weight:800; letter-spacing:-.03em}
-.h-sm{font-size:var(--fs-title2); line-height:var(--lh-title2); font-weight:700; letter-spacing:-.03em}
-.h-xs{font-size:var(--fs-headline); line-height:var(--lh-headline); font-weight:700; letter-spacing:-.015em}
+.h-2xl,.h-xl{font-size:var(--fs-large-title); line-height:var(--lh-large-title); font-weight:700;
+  letter-spacing:-.026em}
+.h-lg{font-size:var(--fs-title1); line-height:var(--lh-title1); font-weight:700; letter-spacing:-.024em}
+.h-md{font-size:var(--fs-title2); line-height:var(--lh-title2); font-weight:700}
+.h-sm{font-size:var(--fs-title2); line-height:var(--lh-title2); font-weight:600}
+.h-xs{font-size:var(--fs-headline); line-height:var(--lh-headline); font-weight:600}
 .t-lg{font-size:var(--fs-body); line-height:var(--lh-body)}
 .t-sm{font-size:var(--fs-subhead); line-height:var(--lh-subhead)}
 .t-xs{font-size:var(--fs-footnote); line-height:var(--lh-footnote)}
 .caption{color:var(--label-2)}
-/* rótulo de seção: carimbo em mono */
-.eyebrow{font:500 var(--fs-caption)/var(--lh-caption) var(--mono); letter-spacing:.07em;
-  text-transform:uppercase; color:var(--label-2); margin:0}
+/* cabeçalho de seção de lista agrupada: caixa alta pequena, como no iOS */
+.eyebrow{font-size:var(--fs-footnote); line-height:var(--lh-footnote); font-weight:400;
+  letter-spacing:.02em; text-transform:uppercase; color:var(--label-2); margin:0}
 .num{font-variant-numeric:tabular-nums}
 .lede{font-size:var(--fs-body); line-height:var(--lh-body); color:var(--label-2); margin:8px 0 0}
 .lede--full{max-width:none}
 
-/* ══════════════════ shell ══════════════════ */
+/* ══════════════════ shell: sidebar (regular) / tab bar (compact) ══════════════════ */
 .topbar{position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:14px;
-  padding:10px var(--gutter); background:var(--material); border-bottom:var(--stroke) solid var(--line);
-  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+  padding:10px var(--gutter); background:var(--material); border-bottom:.5px solid var(--material-border);
+  -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px)}
 .brand{display:flex; align-items:center; gap:10px; color:var(--label); min-height:44px}
 .brand:hover{color:var(--label)}
-.brand__mark{position:relative; height:32px; padding:0 9px; display:grid; place-items:center;
-  border-radius:8px; background:var(--amarelo); color:var(--ink-fixed); border:var(--stroke) solid var(--ink-fixed);
-  font-weight:800; font-size:14px; letter-spacing:-.03em; transform:rotate(-3deg)}
-.brand__txt b{display:block; font-size:var(--fs-subhead); font-weight:800; line-height:1.15; letter-spacing:-.03em; text-transform:uppercase}
-.brand__txt span{display:block; font:500 10.5px/1.3 var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--label-2)}
+.brand__mark{width:32px; height:32px; display:grid; place-items:center; border-radius:var(--r-small);
+  background:var(--blue-fill); color:#fff; font-family:var(--font-rounded);
+  font-weight:700; font-size:13px; letter-spacing:-.02em}
+.brand__txt b{display:block; font-size:var(--fs-subhead); font-weight:600; line-height:1.25}
+.brand__txt span{display:block; font-size:var(--fs-caption); color:var(--label-2); line-height:1.3}
 
-.nav{display:flex; gap:4px; margin-left:auto; flex:0 0 auto}
-.nav a{display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 13px;
-  border-radius:var(--r-pill); border:var(--stroke) solid transparent;
-  font:500 12.5px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase;
-  color:var(--label); white-space:nowrap; transition:border-color .18s, background .18s}
-.nav a:hover{border-color:var(--line)}
-.nav a.on{background:var(--ink); color:var(--papel); border-color:var(--ink)}
-.nav a.on svg{color:var(--rosa)}
+/* nav do toolbar (largura regular) */
+.nav{display:flex; gap:2px; margin-left:auto; flex:0 0 auto}
+.nav a{display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px;
+  border-radius:var(--r-small); font-size:var(--fs-subhead); font-weight:500;
+  color:var(--label); white-space:nowrap; transition:background .18s var(--ease-out)}
+.nav a:hover{background:var(--bg-fill)}
+.nav a.on{background:var(--bg-fill-2); font-weight:600}
+.nav a.on svg{color:var(--blue)}
 .tools{display:flex; gap:8px; align-items:center}
 
+/* tab bar (largura compacta) — padrão iOS */
 .tabbar{display:none}
 @media (max-width:833px){
   .nav{display:none}
   .tabbar{position:fixed; bottom:0; left:0; right:0; z-index:45; display:flex;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));
-    background:var(--material); border-top:var(--stroke) solid var(--line);
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
-  .tabbar a{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:var(--material); border-top:.5px solid var(--material-border);
+    -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px)}
+  .tabbar a{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
     min-height:48px; padding:4px 0; color:var(--label-2);
-    font:500 10px/1.2 var(--mono); letter-spacing:.04em; text-transform:uppercase}
-  .tabbar a svg{padding:3px 12px; box-sizing:content-box; border-radius:var(--r-pill); transition:background .2s}
-  .tabbar a.on{color:var(--label)}
-  .tabbar a.on svg{background:var(--rosa); color:var(--ink-fixed)}
+    font-size:var(--fs-caption2); font-weight:500; letter-spacing:0}
+  .tabbar a.on{color:var(--blue)}
   main{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
   body.no-challenge .tabbar{display:none}
 }
 
-main{max-width:1060px; margin:0 auto; padding:28px var(--gutter) 64px}
-.pagehead{margin-bottom:22px}
-.stack{display:flex; flex-direction:column; gap:24px}
+main{max-width:1000px; margin:0 auto; padding:24px var(--gutter) 56px}
+.pagehead{margin-bottom:20px}
+.stack{display:flex; flex-direction:column; gap:20px}
 .row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
-.actions{display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:flex-end}
+.actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end}
 .between>.actions,.card__foot>.actions,
 .between>.btn:last-child,.card__foot>.btn:last-child{margin-left:auto}
-/* Largura compacta: ações de fechamento ocupam a largura toda. flex-basis 0 + nowrap do .btn:
-   dois botões curtos dividem a linha; se não cabem, cada um vai para uma linha inteira.
+/* Largura compacta: ações de fechamento (CTA de seção, rodapé de janela) ocupam a largura toda,
+   como os botões de um sheet do iOS. flex-basis 0 + nowrap do .btn: dois botões curtos dividem a
+   linha; se não cabem, cada um vai para uma linha inteira. A primária continua por último.
    Controles em linha (contador, navegação da semana, ações de lista) ficam de fora. */
 @media (max-width:833px){
   .actions--cta,.modal__foot{justify-content:stretch; flex-wrap:wrap; width:100%}
+  /* min-width:fit-content: a regra de toque (.btn{min-width:44px}) tira o mínimo automático, e
+     sem isto os botões encolhiam abaixo do texto em vez de quebrar a linha */
   .actions--cta>.btn,.modal__foot>.btn{flex:1 1 0; margin-left:0; min-width:fit-content}
   .card__foot--cta{flex-wrap:wrap}
   .card__foot--cta>.btn:last-child,.between--cta>.btn:last-child{flex:1 1 100%; margin-left:0}
+  /* controle segmentado ocupa a linha, segmentos iguais */
   .segmented--fill{display:flex; width:100%}
+  /* barra de progresso do mês: linha inteira, abaixo do título */
   .monthsec__prog{flex:1 1 100%}
   .monthsec__bar{flex:1}
+  /* Meus desafios: ações descem para baixo de tudo e ocupam a largura; a lixeira fica quadrada */
   .chrow{flex-wrap:wrap}
   .chrow__acoes{flex:1 1 100%; margin-left:0}
   .chrow__acoes>.btn:not(.btn--icon){flex:1}
+  /* topo da semana: Mapa à esquerda, contador e setas à direita */
   .semnav{flex:1 1 100%; margin-left:0}
   .semnav .semnav__mapa{margin-right:auto; margin-left:0; padding-left:0}   /* dentro do padding da página */
+  /* registro: contador e "Completar" ocupam a largura, um em cima do outro */
   .ex__acoes{flex:1 1 100%; margin-left:0}
   .ex__acoes>.joined{display:flex; flex:1 1 100%}
   .ex__acoes>.joined .btn{flex:1}
   .ex__acoes>.btn{flex:1 1 100%}
 }
-/* durações do cronômetro: 6 colunas iguais. Em mono caixa alta, com o padding padrão do
-   segmentado, "25 MIN" passava da borda da janela (392px úteis). Abaixo de 520px, 2 linhas de 3. */
-#timerPresets{display:grid; grid-template-columns:repeat(6,1fr)}
-#timerPresets button{padding:0 4px; letter-spacing:.02em}
+/* 6 durações não cabem numa linha abaixo de ~520px (saíam da tela): viram 2 linhas de 3 */
 @media (max-width:520px){
-  /* em 2 linhas a pílula ficava oval: cantos arredondados no lugar */
-  #timerPresets{grid-template-columns:repeat(3,1fr); border-radius:20px}
-  #timerPresets button{border-radius:15px}
+  #timerPresets{display:grid; grid-template-columns:repeat(3,1fr)}
+  #timerPresets button{padding:0 6px}
 }
 .monthsec__bar{width:120px}
 @media (max-width:833px){.monthsec__bar{width:auto}}
 
-/* ══════════════════ estado vazio ══════════════════ */
-.empty{display:flex; flex-direction:column; align-items:center; text-align:center; padding:40px 20px}
-.stack>.empty,.stack>.rv>.empty{background:var(--bg-elevated); border-radius:var(--r-card);
-  border:var(--stroke) dashed var(--line)}
+/* ══════════════════ estado vazio (ContentUnavailableView) ══════════════════ */
+.empty{display:flex; flex-direction:column; align-items:center; text-align:center; padding:36px 20px}
+.stack>.empty,.stack>.rv>.empty{background:var(--bg-elevated); border-radius:var(--r-card)}
 .card__body>.empty{padding:14px 4px 6px}
-.empty__ico{width:60px; height:60px; border-radius:50%; display:grid; place-items:center;
-  color:var(--ink-fixed); border:var(--stroke) solid var(--ink-fixed);
-  background:radial-gradient(var(--rosa) 34%, transparent 36%) 0 0/8px 8px, var(--amarelo)}
-.empty__t{margin:16px 0 0; font-size:var(--fs-title3); line-height:var(--lh-title3); font-weight:800;
-  color:var(--label); letter-spacing:-.025em}
+.empty__ico{width:56px; height:56px; border-radius:50%; display:grid; place-items:center;
+  background:var(--bg-fill); color:var(--label-2)}
+.empty__t{margin:14px 0 0; font-size:var(--fs-title3); line-height:var(--lh-title3); font-weight:600;
+  color:var(--label); letter-spacing:-.01em}
 .empty__d{margin:6px 0 0; max-width:44ch; font-size:var(--fs-subhead); line-height:var(--lh-subhead);
   color:var(--label-2)}
-.empty__acao{margin-top:22px; justify-content:center; width:100%}
+.empty__acao{margin-top:20px; justify-content:center; width:100%}
 .between{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .hero{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:28px; align-items:center}
-.grid-2{display:grid; grid-template-columns:1.4fr 1fr; gap:24px; align-items:start}
-.grid-half{display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start}
+.grid-2{display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:start}
+.grid-half{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start}
 @media (max-width:1023px){.grid-2,.grid-half{grid-template-columns:1fr}}
 @media (max-width:833px){.hero{grid-template-columns:1fr; gap:18px}.hero .ringwrap{justify-self:center}}
 .grid-2>*,.grid-half>*,.hero>*{min-width:0}
 
-/* ══════════════════ cartão impresso ══════════════════ */
-.card{position:relative; background:var(--bg-elevated); border:var(--stroke) solid var(--line);
-  border-radius:var(--r-card); overflow:hidden}
-.card__head{padding:16px 20px 12px; border-bottom:1.5px dashed var(--separator)}
-.card__body{padding:20px}
-.card__foot{padding:14px 20px; border-top:1.5px dashed var(--separator)}
-/* cartão de destaque: canto de retícula rosa */
-.card--accent{isolation:isolate}
-.card--accent::before{content:''; position:absolute; right:-46px; top:-46px; width:150px; height:150px; border-radius:50%;
-  z-index:-1; background-image:radial-gradient(var(--rosa) 34%, transparent 36%); background-size:9px 9px; opacity:.85}
+/* ══════════════════ card agrupado ══════════════════ */
+.card{background:var(--bg-elevated); border-radius:var(--r-card); overflow:hidden}
+.card__head{padding:16px 18px 12px; border-bottom:.5px solid var(--separator)}
+.card__body{padding:18px}
+.card__foot{padding:14px 18px; border-top:.5px solid var(--separator)}
+.card--accent{background:var(--bg-elevated)}
 
-.list{background:var(--bg-elevated); border:var(--stroke) solid var(--line); border-radius:var(--r-card); overflow:hidden}
-.list__row{display:flex; align-items:center; gap:12px; min-height:50px; padding:12px 20px;
-  border-bottom:1.5px dashed var(--separator); background:none; width:100%; text-align:left;
+/* lista agrupada (inset) — o padrão de Ajustes do iOS */
+.list{background:var(--bg-elevated); border-radius:var(--r-card); overflow:hidden}
+.list__row{display:flex; align-items:center; gap:12px; min-height:48px; padding:11px 18px;
+  border-bottom:.5px solid var(--separator); background:none; width:100%; text-align:left;
   font-family:inherit; font-size:var(--fs-body); color:var(--label); border-left:0; border-right:0; border-top:0}
 .list__row:last-child{border-bottom:0}
 .list__row--tap{cursor:pointer; transition:background .12s linear}
 .list__row--tap:active{background:var(--bg-fill)}
 .list__val{margin-left:auto; color:var(--label-2); display:flex; align-items:center; gap:6px}
 
-/* ══════════════════ botões ══════════════════
-   Primário = tinta rosa com contorno e sombra deslocada. Pressionar "imprime" o botão
-   sobre a sombra. Secundários são papel com contorno. */
-.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; position:relative;
-  min-height:46px; padding:0 22px; cursor:pointer; white-space:nowrap;
-  font-family:inherit; font-size:var(--fs-headline); font-weight:700; letter-spacing:-.015em;
-  border-radius:var(--r-control); border:var(--stroke) solid var(--ink-fixed);
-  background:var(--accent); color:var(--on-accent); box-shadow:var(--offset);
-  transition:transform .16s var(--ease), box-shadow .16s var(--ease), background .15s}
-.btn:hover{transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); color:var(--on-accent)}
-.btn:active{transform:translate(3px,3px); box-shadow:0 0 0 var(--ink)}
-.btn--sm{min-height:36px; padding:0 15px; font-size:var(--fs-subhead); box-shadow:3px 3px 0 var(--ink)}
-.btn--lg{min-height:52px; padding:0 26px}
-.btn--secondary{background:var(--blue-tint); color:var(--blue-press); border-color:var(--line)}
-.btn--secondary:hover{color:var(--blue-press)}
-.btn--neutral{background:var(--bg-elevated); color:var(--label); border-color:var(--line); box-shadow:var(--offset-azul)}
-.btn--neutral:hover{color:var(--label); box-shadow:6px 6px 0 var(--azul)}
-.btn--neutral.btn--sm{box-shadow:3px 3px 0 var(--azul)}
-.btn--ghost{background:none; border-color:transparent; box-shadow:none; color:var(--blue); font-weight:600; padding:0 12px}
-.btn--ghost:hover{transform:none; box-shadow:none; background:var(--bg-fill); color:var(--blue)}
-.btn--ghost:active{transform:scale(.97)}
-.btn--success{background:var(--green-fill); color:var(--on-green)}
-.btn--success:hover{color:var(--on-green)}
-/* destrutivo (zerar, apagar): o mesmo botão impresso do resto, em tinta vermelha no texto e na
-   sombra. Antes era texto vermelho solto, sem contorno, e destoava da interface. */
-.btn--alert,.btn.is-destructive{background:var(--bg-elevated); color:var(--red); border-color:var(--line);
-  box-shadow:4px 4px 0 var(--vermelho)}
-.btn--alert.btn--sm,.btn.is-destructive.btn--sm{box-shadow:3px 3px 0 var(--vermelho)}
-.btn--alert:hover,.btn.is-destructive:hover{background:var(--red-tint); color:var(--red);
-  transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--vermelho)}
-.btn--alert:active,.btn.is-destructive:active{transform:translate(3px,3px); box-shadow:0 0 0 var(--vermelho)}
-.btn.is-destructive.btn--icon{padding:0}
-.btn--icon{width:46px; padding:0}
-.btn--icon.btn--sm{width:36px; min-height:36px}
-.btn:disabled{opacity:.35; cursor:default; pointer-events:none; box-shadow:none}
-/* na barra de cima as ferramentas são discretas: sem sombra, para não competir com a página */
-.tools .btn{box-shadow:none; min-height:40px}
-.tools .btn:hover{transform:none; background:var(--amarelo); color:var(--ink-fixed); border-color:var(--ink-fixed)}
-.tools .btn--icon{width:40px}
+/* ══════════════════ botões ══════════════════ */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; padding:0 18px; border:0; cursor:pointer; white-space:nowrap;
+  font-family:inherit; font-size:var(--fs-headline); font-weight:600; letter-spacing:-.01em;
+  border-radius:var(--r-control); background:var(--blue-fill); color:#fff;
+  transition:opacity .15s var(--ease-out), transform .12s var(--ease-out), background .15s}
+.btn:hover{background:var(--blue-fill); opacity:.86; color:#fff}
+.btn:active{transform:scale(.97); opacity:.72}
+.btn--sm{min-height:34px; padding:0 13px; font-size:var(--fs-subhead)}
+.btn--lg{min-height:50px; padding:0 22px}
+/* tinted: fundo com 10–16% da cor, texto na cor. Muito usado no iOS 15+ */
+.btn--secondary{background:var(--blue-tint); color:var(--blue-press)}
+.btn--secondary:hover{background:var(--blue-tint); opacity:.8; color:var(--blue-press)}
+.dark .btn--secondary{color:var(--blue-press)}
+/* plain: só texto azul */
+.btn--ghost{background:none; color:var(--blue); font-weight:500; padding:0 10px}
+.btn--ghost:hover{background:var(--bg-fill); opacity:1; color:var(--blue)}
+.btn--neutral{background:var(--bg-fill); color:var(--label); font-weight:500}
+.btn--neutral:hover{background:var(--bg-fill-2); opacity:1; color:var(--label)}
+.btn--success{background:var(--green-fill); color:#fff}
+.btn--success:hover{background:var(--green-fill); opacity:.86}
+.btn--alert{background:none; color:var(--red); font-weight:500}
+.btn--alert:hover{background:var(--red-tint); opacity:1; color:var(--red)}
+/* ação destrutiva sem texto (lixeiras): mesma cor de "Zerar semana" e "Zerar este desafio" */
+.btn.is-destructive,.btn.is-destructive:hover{color:var(--red)}
+.btn--icon{width:44px; padding:0}
+.btn--icon.btn--sm{width:34px; min-height:34px}
+.btn:disabled{opacity:.32; cursor:default; pointer-events:none}
 
-/* stepper: uma tira de botões unidos por traço */
-.joined{display:inline-flex; align-items:stretch; background:var(--bg-elevated);
-  border:var(--stroke) solid var(--line); border-radius:var(--r-pill); overflow:hidden; gap:0}
-.joined .btn{background:none; color:var(--label); border:0; border-radius:0; box-shadow:none;
-  min-height:36px; padding:0 15px; font-weight:700; border-right:var(--stroke) solid var(--line)}
-.joined .btn:last-child{border-right:0}
-.joined .btn:hover{background:var(--amarelo); color:var(--ink-fixed); transform:none; box-shadow:none}
-.joined .btn:active{background:var(--rosa); color:var(--ink-fixed); transform:none}
+/* grupo de botões unido, como o stepper/segmented do iOS */
+.joined{display:inline-flex; align-items:stretch; background:var(--bg-fill);
+  border-radius:var(--r-control); overflow:hidden; gap:0}
+.joined .btn{background:none; color:var(--blue-press); border-radius:0; min-height:34px; padding:0 14px;
+  font-weight:600; box-shadow:inset -.5px 0 0 var(--separator)}
+.joined .btn:last-child{box-shadow:none}
+.joined .btn:hover{background:var(--bg-fill); opacity:1}
+.joined .btn:active{background:var(--bg-fill-2); transform:none}
 .joined .btn--success{color:var(--green)}
 
-/* ══════════════════ segmentado ══════════════════ */
-.segmented{display:inline-flex; padding:3px; gap:2px; background:var(--bg-elevated);
-  border:var(--stroke) solid var(--line); border-radius:var(--r-pill)}
-.segmented button{flex:1; min-height:32px; padding:0 15px; border:0; cursor:pointer;
-  background:none; color:var(--label); font:500 12px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase;
-  border-radius:var(--r-pill); white-space:nowrap; transition:background .2s var(--ease), color .2s}
-.segmented button:hover{background:var(--bg-fill)}
-.segmented button[aria-checked="true"],.segmented button[aria-pressed="true"]{background:var(--ink); color:var(--papel)}
+/* ══════════════════ segmented control ══════════════════ */
+.segmented{display:inline-flex; padding:2px; gap:2px; background:var(--bg-fill);
+  border-radius:var(--r-control)}
+.segmented button{flex:1; min-height:30px; padding:0 14px; border:0; cursor:pointer;
+  background:none; color:var(--label); font-family:inherit; font-size:var(--fs-footnote);
+  font-weight:500; border-radius:8px; white-space:nowrap;
+  transition:background .2s var(--ease), color .2s, box-shadow .2s}
+.segmented button[aria-checked="true"],.segmented button[aria-pressed="true"]{
+  background:var(--bg-elevated); font-weight:600;
+  box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04)}
+.dark .segmented button[aria-checked="true"],.dark .segmented button[aria-pressed="true"]{
+  background:#636366; box-shadow:none}
 
-/* ══════════════════ pílulas ══════════════════ */
-.pill{display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:var(--r-pill);
-  font:500 11.5px/15px var(--mono); letter-spacing:.05em; text-transform:uppercase; white-space:nowrap;
-  background:var(--bg-elevated); color:var(--label); border:1.5px solid var(--line)}
+/* ══════════════════ pills / badges ══════════════════ */
+.pill{display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:var(--r-pill);
+  font-size:var(--fs-caption); line-height:var(--lh-caption); font-weight:590; white-space:nowrap;
+  background:var(--bg-fill); color:var(--label)}
 .pill--primary{background:var(--blue-tint); color:var(--blue-press)}
+.dark .pill--primary{color:var(--blue-press)}
 .pill--accent{background:var(--purple-tint); color:var(--purple)}
-.pill--neutral{background:var(--bg-elevated); color:var(--label)}
+.pill--neutral{background:var(--bg-fill); color:var(--label)}
 .pill--success{background:var(--green-tint); color:var(--green)}
-.pill--warning{background:var(--amarelo); color:var(--ink-fixed); border-color:var(--ink-fixed)}
-.pill--filled{background:var(--ink); color:var(--papel); border-color:var(--ink)}
-/* pílula que é botão: amarelo-marca-texto, com contorno */
-.pill--action{cursor:pointer; font-family:var(--mono); font-weight:500; min-height:30px; padding:0 13px;
-  background:var(--amarelo); color:var(--ink-fixed); border:1.5px solid var(--ink-fixed); box-shadow:2px 2px 0 var(--ink)}
-.pill--action:hover{background:var(--rosa)}
-.hero__title{margin:16px 0 0}
+.pill--warning{background:var(--orange-tint); color:var(--orange)}
+.pill--filled{background:var(--blue-fill); color:#fff}
+/* pílula que é botão: azul-texto sobre tint, como os controles tocáveis do iOS. Regra do app:
+   texto azul = interativo. Rótulos de status são neutros, para não parecerem botões. */
+.pill--action{border:0; cursor:pointer; font-family:inherit; font-weight:600;
+  background:var(--blue-tint); color:var(--blue-press); min-height:28px; padding:0 12px}
+.pill--action:hover{filter:brightness(.97)}
+.hero__title{margin:14px 0 0}
 
 /* ══════════════════ avatar / número ══════════════════ */
 .avatar{display:inline-grid; place-items:center; border-radius:var(--r-pill); flex-shrink:0;
-  background:var(--bg-elevated); color:var(--label); border:1.5px solid var(--line);
-  font-weight:800; letter-spacing:-.04em; font-variant-numeric:tabular-nums}
-.avatar--sm{width:32px; height:32px; font-size:13px}
-.avatar--md{width:40px; height:40px; font-size:15px}
-.avatar--lg{width:46px; height:46px; font-size:18px}
-.avatar--xl{width:64px; height:64px; font-size:30px}
-.avatar--sq{border-radius:16px}
-.avatar--success{background:var(--green-fill); color:var(--on-green); border-color:var(--ink-fixed)}
-.avatar--accent{background:var(--rosa); color:var(--ink-fixed); border-color:var(--ink-fixed)}
-.avatar--neutral{background:var(--bg-elevated); color:var(--label-2)}
-.wk .avatar,.avatar--xl{background:var(--amarelo); color:var(--ink-fixed); border-color:var(--ink-fixed)}
-.wk .avatar--success{background:var(--green-fill)}
+  background:var(--bg-fill); color:var(--label);
+  font-family:var(--font-rounded); font-weight:600; font-variant-numeric:tabular-nums}
+.avatar--sm{width:30px; height:30px; font-size:13px}
+.avatar--md{width:38px; height:38px; font-size:15px}
+.avatar--lg{width:44px; height:44px; font-size:17px}
+.avatar--xl{width:56px; height:56px; font-size:20px}
+.avatar--sq{border-radius:12px}
+.avatar--success{background:var(--green-tint); color:var(--green)}
+.avatar--accent{background:var(--purple-tint); color:var(--purple)}
+.avatar--neutral{background:var(--bg-fill); color:var(--label-2)}
+.wk .avatar,.avatar--xl{background:var(--blue-tint); color:var(--blue-press)}
+.dark .wk .avatar,.dark .avatar--xl{color:var(--blue-press)}
 
-/* ══════════════════ progresso ══════════════════
-   Trilha com contorno; o preenchimento é tinta rosa com retícula azul sobreposta. */
-.track{height:14px; border-radius:var(--r-pill); background:var(--bg-elevated);
-  border:var(--stroke) solid var(--line); overflow:hidden}
-.track--lg{height:20px}
-.track--sm{height:10px; border-width:1.5px}
-.fill{height:100%; border-radius:0; background:var(--rosa); position:relative;
+/* ══════════════════ progresso ══════════════════ */
+.track{height:6px; border-radius:var(--r-pill); background:var(--bg-fill); overflow:hidden}
+.track--lg{height:8px}
+.track--sm{height:4px}
+.fill{height:100%; border-radius:var(--r-pill); background:var(--blue); position:relative;
   overflow:hidden; transition:width .5s var(--ease)}
-.fill:not([style*="width:0%"]){box-shadow:var(--stroke) 0 0 var(--line)}
-.fill::before{content:''; position:absolute; inset:0; mix-blend-mode:var(--blend); opacity:.55;
-  background-image:radial-gradient(var(--azul) 28%, transparent 30%); background-size:6px 6px}
-.fill--success{background:var(--verde)}
-.fill--success::before{opacity:.25}
+.fill--success{background:var(--green)}
+/* anel de atividade, no espírito do Apple Fitness: traço grosso e ponta redonda */
 .ring circle{fill:none}
-.ring .bg{stroke:var(--bg-fill-2)}
-.ring .fg{stroke:var(--rosa); stroke-linecap:round; transition:stroke-dasharray .9s var(--ease)}
+.ring .bg{stroke:var(--bg-fill)}
+.ring .fg{stroke:var(--blue); stroke-linecap:round; transition:stroke-dasharray .9s var(--ease)}
 .ringwrap{position:relative; display:grid; place-items:center}
 .ringwrap>div{position:absolute; text-align:center}
 
-/* ══════════════════ placar: figurinhas ══════════════════ */
-.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:16px}
-.stat{position:relative; padding:18px 18px 16px; border-radius:22px; border:var(--stroke) solid var(--ink-fixed);
-  color:var(--ink-fixed); background:var(--amarelo); transform:rotate(var(--r,0deg));
-  transition:transform .25s var(--ease)}
-.stat:nth-child(5n+1){--r:-1.6deg; background:var(--amarelo)}
-.stat:nth-child(5n+2){--r:1.2deg;  background:var(--rosa)}
-.stat:nth-child(5n+3){--r:-.8deg;  background:#FFFBF4}
-.stat:nth-child(5n+4){--r:1.6deg;  background:var(--lilas)}
-.stat:nth-child(5n+5){--r:-1.2deg; background:#C4F0D8}
-.stat:hover{transform:rotate(0) scale(1.03)}
-.stat b{display:block; font-size:clamp(32px,4vw,44px); line-height:1; font-weight:800; color:var(--ink-fixed);
-  font-variant-numeric:tabular-nums; letter-spacing:-.05em}
-.stat b small{font-size:.45em; font-weight:600; letter-spacing:-.02em; color:var(--ink-fixed); opacity:.7}
-.stat>span{display:block; font:500 11.5px/1.35 var(--mono); letter-spacing:.05em; text-transform:uppercase;
-  color:var(--ink-fixed); margin-top:10px}
-.stat--hl b{color:#2643C4}
-/* valor em palavras (nome da patente): o tamanho dos números (44px) estourava a figurinha.
-   Escala com a largura dela (cqi), de 18px a 28px. 15cqi deixa 7px de folga no pior nome; 16cqi deixava 2px. */
-.stat{container-type:inline-size}
-.stat b.h-xs{font-size:clamp(18px, 15cqi, 28px); line-height:1.1; letter-spacing:-.03em; overflow-wrap:break-word}
+/* ══════════════════ stats ══════════════════ */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
+  background:var(--bg-elevated); border-radius:var(--r-card); overflow:hidden}
+.stat{padding:14px 16px; box-shadow:inset -.5px 0 0 var(--separator)}
+.stat:last-child{box-shadow:none}
+.stat b{display:block; font-family:var(--font-rounded); font-size:var(--fs-title2);
+  line-height:1.15; font-weight:700; color:var(--label); font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em}
+.stat b small{font-size:var(--fs-callout); font-weight:500; color:var(--label-2)}
+.stat>span{display:block; font-size:var(--fs-caption); line-height:var(--lh-caption);
+  color:var(--label-2); margin-top:1px}
+.stat--hl b{color:var(--blue)}
 
 /* ══════════════════ semanas / meses ══════════════════ */
-.monthsec{display:flex; flex-direction:column; gap:16px}
-.monthsec__head{padding:0 2px}
-.cardgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px}
-.wk{display:flex; flex-direction:column; gap:10px; padding:16px;
-  background:var(--bg-elevated); border:var(--stroke) solid var(--line); border-radius:20px; color:var(--label);
-  transition:transform .22s var(--ease), box-shadow .22s var(--ease)}
-.wk:hover{transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--ink); color:var(--label)}
-.wk:active{transform:none; box-shadow:none}
+/* seção de mês: cabeçalho sobre o fundo agrupado + grupo de cards.
+   Sem card externo, para não empilhar "elevated" dentro de "elevated". */
+.monthsec{display:flex; flex-direction:column; gap:14px}
+.monthsec__head{padding:0 4px}
+.cardgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:12px}
+.wk{display:flex; flex-direction:column; gap:9px; padding:14px;
+  background:var(--bg-elevated); border-radius:var(--r-card); color:var(--label);
+  transition:transform .2s var(--ease-out), background .2s}
+.wk:hover{background:var(--bg-elevated); transform:translateY(-2px); color:var(--label)}
+.wk:active{transform:scale(.985)}
 .wk__top{display:flex; align-items:center; justify-content:space-between; gap:8px}
-.wk__t{font-size:var(--fs-subhead); line-height:20px; font-weight:700; color:var(--label); letter-spacing:-.015em;
+.wk__t{font-size:var(--fs-subhead); line-height:20px; font-weight:590; color:var(--label);
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
 .wk__foot{display:flex; align-items:center; justify-content:space-between; gap:8px;
-  font:500 11.5px/1.3 var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--label-2)}
+  font-size:var(--fs-caption); color:var(--label-2)}
 .wk--done{background:var(--green-tint)}
-.wk--now{background:var(--amarelo-tint); box-shadow:5px 5px 0 var(--rosa)}
-.wk--now:hover{box-shadow:7px 7px 0 var(--rosa)}
+.wk--done .avatar--success{background:var(--bg-elevated)}
+.wk--now{box-shadow:inset 0 0 0 2px var(--blue)}
 
 /* ══════════════════ exercícios ══════════════════ */
-.ex{position:relative; padding:20px; background:var(--bg-elevated); border:var(--stroke) solid var(--line);
-  border-radius:var(--r-card); overflow:hidden; isolation:isolate; transition:background .3s var(--ease-out)}
+.ex{padding:18px; background:var(--bg-elevated); border-radius:var(--r-card);
+  transition:background .3s var(--ease-out)}
 .ex--full{background:var(--green-tint)}
-.ex__count{font-size:clamp(34px,4.4vw,46px); line-height:1; font-weight:800; color:var(--label);
-  font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:-.055em}
-.ex__count small{font-size:.48em; font-weight:600; letter-spacing:-.02em; color:var(--label-2)}
+.ex__count{font-family:var(--font-rounded); font-size:var(--fs-title1); line-height:1;
+  font-weight:700; color:var(--label); font-variant-numeric:tabular-nums; white-space:nowrap;
+  letter-spacing:-.02em}
+.ex__count small{font-size:var(--fs-title3); font-weight:600; color:var(--label-2)}
+/* o número é um botão: tocar abre o campo para digitar a quantidade */
 .ex__num{font:inherit; color:inherit; background:transparent; border:0; padding:2px 6px; margin:-2px -6px;
-  border-radius:10px; cursor:text; font-variant-numeric:tabular-nums; letter-spacing:inherit;
-  text-decoration:underline dotted 3px; text-decoration-color:var(--rosa); text-underline-offset:7px}
-.ex__num:hover{background:var(--amarelo-tint)}
-.ex__input{font:inherit; color:var(--label); width:4.2ch; min-width:3ch; padding:0 6px; margin:-2px 0; letter-spacing:inherit;
-  border:0; border-radius:10px; background:var(--amarelo-tint); font-variant-numeric:tabular-nums;
-  outline:3px solid var(--azul); outline-offset:1px; -moz-appearance:textfield}
+  border-radius:8px; cursor:text; font-variant-numeric:tabular-nums;
+  text-decoration:underline dotted 2px; text-decoration-color:var(--separator-opaque); text-underline-offset:6px}
+.ex__num:hover{background:var(--bg-fill)}
+.ex__input{font:inherit; color:var(--label); width:4.2ch; min-width:3ch; padding:0 6px; margin:-2px 0;
+  border:0; border-radius:8px; background:var(--bg-fill); font-variant-numeric:tabular-nums;
+  outline:2px solid var(--blue); outline-offset:1px; -moz-appearance:textfield}
 .ex__input::-webkit-inner-spin-button,.ex__input::-webkit-outer-spin-button{-webkit-appearance:none; margin:0}
 .ex--full .ex__count{color:var(--green)}
 
-/* ══════════════════ heatmap: retícula ══════════════════ */
-.heat{display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,12px); gap:3px;
+/* ══════════════════ heatmap ══════════════════ */
+.heat{display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,11px); gap:3px;
   overflow-x:auto; padding-bottom:4px; scrollbar-width:none}
 .heat::-webkit-scrollbar{display:none}
-.heat i,.heatkey i{width:12px; height:12px; border-radius:50%; background:var(--bg-fill-2)}
-.heat i[data-l="1"],.heatkey i[data-l="1"]{background:radial-gradient(var(--azul) 40%, transparent 44%) 0 0/4px 4px, var(--bg-fill)}
-.heat i[data-l="2"],.heatkey i[data-l="2"]{background:var(--azul)}
-.heat i[data-l="3"],.heatkey i[data-l="3"]{background:var(--rosa)}
-.heat i[data-l="4"],.heatkey i[data-l="4"]{background:var(--rosa); box-shadow:inset 0 0 0 2px var(--ink)}
-.heat i.today{box-shadow:0 0 0 2px var(--ink)}
-.heatkey{display:flex; align-items:center; gap:4px; font:500 10.5px/1 var(--mono); text-transform:uppercase; color:var(--label-2)}
-.heatkey i{width:12px; height:12px; display:block}
+/* células e legenda usam as mesmas regras de nível: não têm como divergir */
+.heat i,.heatkey i{width:11px; height:11px; border-radius:3px; background:var(--bg-fill)}
+.heat i[data-l="1"],.heatkey i[data-l="1"]{background:color-mix(in srgb,var(--blue) 28%,transparent)}
+.heat i[data-l="2"],.heatkey i[data-l="2"]{background:color-mix(in srgb,var(--blue) 52%,transparent)}
+.heat i[data-l="3"],.heatkey i[data-l="3"]{background:color-mix(in srgb,var(--blue) 76%,transparent)}
+.heat i[data-l="4"],.heatkey i[data-l="4"]{background:var(--blue)}
+.heat i.today{box-shadow:0 0 0 1.5px var(--label)}
+.heatkey{display:flex; align-items:center; gap:4px; font-size:var(--fs-caption2); color:var(--label-2)}
+.heatkey i{width:11px; height:11px; border-radius:3px; display:block}
 
-/* ══════════════════ páginas de prompt: duotone ══════════════════ */
-.prompts{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:16px}
-.prompt{padding:0; border:var(--stroke) solid var(--line); border-radius:16px; background:var(--rosa); cursor:pointer;
-  overflow:hidden; transform:rotate(var(--r,0deg)); transition:transform .25s var(--ease), box-shadow .25s var(--ease)}
-.prompt:nth-child(3n+1){--r:-1deg} .prompt:nth-child(3n+2){--r:.8deg} .prompt:nth-child(3n){--r:-.4deg}
-.prompt:hover{transform:rotate(0) translate(-2px,-4px); box-shadow:5px 6px 0 var(--ink)}
+/* ══════════════════ prompts ══════════════════ */
+.prompts{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:12px}
+.prompt{padding:0; border:0; border-radius:12px; background:var(--bg-fill); cursor:pointer;
+  overflow:hidden; transition:transform .2s var(--ease-out)}
+.prompt:hover{transform:scale(1.02)}
 .prompt:active{transform:scale(.98)}
 .prompt img{width:100%; height:auto; display:block; aspect-ratio:1188/1440; object-fit:cover;
-  object-position:top; background:#fff; filter:grayscale(1) contrast(1.15); mix-blend-mode:multiply;
-  transition:filter .3s, mix-blend-mode .3s}
-.prompt:hover img,.prompt:focus-visible img{filter:none; mix-blend-mode:normal}
-.prompt figcaption{padding:8px 11px; font:500 11px/1.3 var(--mono); letter-spacing:.05em; text-transform:uppercase;
-  color:var(--ink-fixed); background:#FFFBF4; border-top:var(--stroke) solid var(--ink-fixed); text-align:left}
+  object-position:top; background:#fff}
+.prompt figcaption{padding:9px 11px; font-size:var(--fs-caption); color:var(--label-2); text-align:left}
 
 /* ══════════════════ formulários ══════════════════ */
 .field{display:flex; flex-direction:column; gap:7px}
-.field>label{font:500 12px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--label)}
+.field>label{font-size:var(--fs-subhead); font-weight:590; color:var(--label)}
 .field .hint{font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label-2)}
 .input,.textarea,select.input{width:100%; font-family:inherit; font-size:var(--fs-body);
-  color:var(--label); background:var(--bg-elevated); border:var(--stroke) solid var(--line); border-radius:14px;
+  color:var(--label); background:var(--bg-fill); border:0; border-radius:var(--r-control);
   outline:none; transition:box-shadow .15s var(--ease-out)}
-.input,select.input{min-height:48px; padding:0 15px}
-.textarea{padding:13px 15px; min-height:140px; line-height:var(--lh-body); resize:vertical;
-  background-image:linear-gradient(transparent calc(var(--lh-body) - 1px), var(--separator) 0);
-  background-size:100% var(--lh-body); background-position:0 13px; background-attachment:local}
-.input:focus,.textarea:focus,select.input:focus{box-shadow:var(--offset-azul)}
+.input,select.input{min-height:44px; padding:0 14px}
+.textarea{padding:13px 14px; min-height:132px; line-height:var(--lh-body); resize:vertical}
+.dark .input,.dark .textarea,.dark select.input{background:var(--bg-fill)}
+/* borda visível o suficiente para delimitar o controle (1.4.11 pede 3:1) */
+.input,.textarea,select.input{box-shadow:inset 0 0 0 1px var(--separator)}
+.input:focus,.textarea:focus,select.input:focus{box-shadow:inset 0 0 0 2px var(--blue)}
 
+/* switch do iOS */
 .switch{position:relative; display:inline-flex; align-items:center; flex-shrink:0}
 .switch input{position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:pointer}
-.switch__track{width:54px; height:32px; border-radius:var(--r-pill); background:var(--bg-elevated);
-  border:var(--stroke) solid var(--line); transition:background .25s var(--ease); display:block; position:relative; pointer-events:none}
-.switch__track::after{content:''; position:absolute; top:3px; left:3px; width:22px; height:22px;
-  border-radius:50%; background:var(--ink); transition:transform .25s var(--spring)}
-.switch input:checked + .switch__track{background:var(--green-fill)}
-.switch input:checked + .switch__track::after{transform:translateX(22px); background:var(--ink-fixed)}
-.switch input:focus-visible + .switch__track{outline:3px solid var(--azul); outline-offset:3px}
+.switch__track{width:51px; height:31px; border-radius:var(--r-pill); background:var(--bg-fill-2);
+  transition:background .25s var(--ease); display:block; position:relative; pointer-events:none}
+.switch__track::after{content:''; position:absolute; top:2px; left:2px; width:27px; height:27px;
+  border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.18);
+  transition:transform .25s var(--ease)}
+.switch input:checked + .switch__track{background:var(--green)}
+.switch input:checked + .switch__track::after{transform:translateX(20px)}
+.switch input:focus-visible + .switch__track{outline:3px solid var(--blue); outline-offset:2px}
+/* checkbox simples (loop do cronômetro) */
 .check{display:inline-flex; align-items:center; gap:10px; font-size:var(--fs-body);
   color:var(--label); cursor:pointer; min-height:44px}
-.check input{width:22px; height:22px; accent-color:var(--rosa); cursor:pointer}
+.check input{width:22px; height:22px; accent-color:var(--blue); cursor:pointer}
 
 /* ══════════════════ cartões de escolha (níveis) ══════════════════ */
-.levels,.oblevels{display:grid; gap:14px}
+.levels,.oblevels{display:grid; gap:10px}
 .levels{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .oblevels{grid-template-columns:1fr 1fr}
 @media (max-width:520px){.oblevels{grid-template-columns:1fr}}
 .lvl{text-align:left; display:flex; flex-direction:column; gap:7px; padding:16px;
-  background:var(--bg-elevated); border:var(--stroke) solid var(--line); border-radius:20px; cursor:pointer;
-  font-family:inherit; color:var(--label);
-  transition:transform .18s var(--ease), box-shadow .18s var(--ease), background .18s}
-.lvl:hover{transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--ink)}
-.lvl:active{transform:none; box-shadow:none}
-.lvl__dot{width:22px; height:22px; border-radius:50%; border:var(--stroke) solid var(--line);
-  display:grid; place-items:center; flex-shrink:0; transition:background .2s}
-.lvl--on{background:var(--amarelo-tint); box-shadow:4px 4px 0 var(--rosa)}
-.lvl--on .lvl__dot{background:var(--rosa); border-color:var(--ink-fixed)}
-.lvl--on .lvl__dot::after{content:''; width:8px; height:8px; border-radius:50%; background:var(--ink-fixed)}
+  background:var(--bg-elevated); border:0; border-radius:var(--r-card); cursor:pointer;
+  font-family:inherit; color:var(--label); box-shadow:inset 0 0 0 1px var(--separator);
+  transition:box-shadow .2s var(--ease-out), transform .15s var(--ease-out)}
+.lvl:active{transform:scale(.99)}
+.lvl__dot{width:22px; height:22px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--label-3);
+  display:grid; place-items:center; flex-shrink:0; transition:box-shadow .2s}
+.lvl--on{box-shadow:inset 0 0 0 2px var(--blue)}
+.lvl--on .lvl__dot{box-shadow:inset 0 0 0 7px var(--blue)}
+.lvl--on .lvl__dot::after{content:''; width:8px; height:8px; border-radius:50%; background:#fff}
 
 /* ══════════════════ tabela ══════════════════ */
-.tblwrap{border-radius:var(--r-card); overflow-x:auto; background:var(--bg-elevated); border:var(--stroke) solid var(--line)}
+/* overflow-x:auto (não hidden): com hidden, colunas que não cabiam no celular ficavam
+   cortadas e inalcançáveis. O contêiner é focável para rolar pelo teclado. */
+.tblwrap{border-radius:var(--r-card); overflow-x:auto; background:var(--bg-elevated)}
 @media (max-width:833px){
   .tbl .col-ex{display:none}
+  /* cabe em 375px sem rolar. `.tblwrap .tbl` para vencer as regras-base de .tbl td,
+     que vêm depois no arquivo com a mesma especificidade */
   .tblwrap .tbl th,.tblwrap .tbl td{padding-left:8px; padding-right:8px}
 }
 .tbl{width:100%; border-collapse:collapse}
-.tbl th{background:var(--ink); color:var(--papel); font:500 11.5px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase;
-  padding:11px 16px; text-align:left}
-.tbl td{padding:12px 16px; font-size:var(--fs-subhead); color:var(--label); border-bottom:1.5px dashed var(--separator)}
+.tbl th{background:none; font-size:var(--fs-footnote); font-weight:590; color:var(--label-2);
+  padding:11px 16px; text-align:left; border-bottom:.5px solid var(--separator)}
+.tbl td{padding:12px 16px; font-size:var(--fs-subhead); color:var(--label);
+  border-bottom:.5px solid var(--separator)}
 .tbl tbody tr:last-child td{border-bottom:0}
-.tbl tbody tr:hover{background:var(--amarelo-tint)}
+.tbl tbody tr:hover{background:var(--bg-fill)}
 .tbl .r{text-align:right; font-variant-numeric:tabular-nums}
 
 /* ══════════════════ conquistas ══════════════════ */
-.badges{display:grid; grid-template-columns:repeat(auto-fill,minmax(232px,1fr)); gap:16px}
-.badge{display:flex; gap:14px; padding:16px; background:var(--bg-elevated); border:var(--stroke) solid var(--line);
-  border-radius:20px; transition:transform .22s var(--ease), box-shadow .22s var(--ease)}
-.badge b{display:block; font-size:var(--fs-headline); font-weight:800; letter-spacing:-.02em; color:var(--label)}
+.badges{display:grid; grid-template-columns:repeat(auto-fill,minmax(228px,1fr)); gap:12px}
+.badge{display:flex; gap:13px; padding:16px; background:var(--bg-elevated);
+  border-radius:var(--r-card); transition:transform .2s var(--ease-out)}
+.badge b{display:block; font-size:var(--fs-headline); font-weight:600; color:var(--label)}
 .badge p{margin:3px 0 0; font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label-2)}
-.badge--locked{border-style:dashed; background:transparent}
-.badge--locked b{color:var(--label-2)}
-.badge--locked .badge__ico{opacity:.5}
-.badge__ico{width:48px; height:48px; border-radius:50%; display:grid; place-items:center;
-  font-size:22px; background:var(--bg-fill); border:1.5px solid var(--line); flex-shrink:0}
-.badge--got .badge__ico{background:var(--amarelo); border-color:var(--ink-fixed)}
+.badge--locked{opacity:.42}
+.badge__ico{width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  font-size:21px; background:var(--bg-fill); flex-shrink:0}
+.badge--got .badge__ico{background:var(--blue-tint)}
 .badge--locked .badge__ico{filter:grayscale(1)}
 
 /* ══════════════════ desafios ══════════════════ */
-.chlist{display:flex; flex-direction:column; background:var(--bg-elevated); border:var(--stroke) solid var(--line);
+.chlist{display:flex; flex-direction:column; background:var(--bg-elevated);
   border-radius:var(--r-card); overflow:hidden}
-.chrow{display:flex; align-items:center; gap:14px; padding:14px 18px; border-bottom:1.5px dashed var(--separator)}
+.chrow{display:flex; align-items:center; gap:13px; padding:13px 16px;
+  border-bottom:.5px solid var(--separator)}
 .chrow:last-child{border-bottom:0}
-.chrow--on{background:var(--amarelo-tint)}
-.chrow--on .pill--primary{background:var(--ink); color:var(--papel); border-color:var(--ink)}
+.chrow--on{background:var(--blue-tint)}
+.chrow--on .pill--primary{background:var(--blue-fill); color:#fff}
 .chrow__i{flex:1; min-width:0}
-.chrow__i b{display:block; font-size:var(--fs-body); font-weight:800; letter-spacing:-.02em; color:var(--label);
+.chrow__i b{display:block; font-size:var(--fs-body); font-weight:600; color:var(--label);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.chrow__meta{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+.chrow__meta{display:flex; gap:6px; flex-wrap:wrap; margin-top:5px}
 .chrow__ring{position:relative; display:grid; place-items:center; flex-shrink:0}
-.chrow__ring>span{position:absolute; font:500 10px/1 var(--mono); color:var(--label); font-variant-numeric:tabular-nums}
+.chrow__ring>span{position:absolute; font-size:10px; font-weight:600; color:var(--label);
+  font-variant-numeric:tabular-nums}
 #btnChallenges{min-width:0}
+/* o nome encolhe com a tela: com 150px fixos, um nome longo empurrava o botão de tema para
+   fora em 375px. 250px = marca + cronômetro + tema + espaços. */
 #btnChallenges span{max-width:min(150px, calc(100vw - 250px)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 body.no-challenge .nav,body.no-challenge #btnChallenges,body.no-challenge #btnTimer{display:none}
 body.no-challenge .tools{margin-left:auto}
@@ -576,189 +564,143 @@ body.no-challenge .foot__keys{display:none}
 body.keys-off .foot__letters{display:none}
 
 /* cronômetro rodando em segundo plano */
-#btnTimer.btn--running{background:var(--amarelo); color:var(--ink-fixed); border-color:var(--ink-fixed); width:auto; padding:0 12px}
+#btnTimer.btn--running{background:var(--blue-tint); color:var(--blue-press); width:auto; padding:0 12px}
+.dark #btnTimer.btn--running{color:var(--blue-press)}
 #btnTimer.btn--running span{display:inline!important; font-variant-numeric:tabular-nums; max-width:none}
-#btnTimer.btn--running::after{content:''; width:8px; height:8px; margin-left:1px; border-radius:50%;
-  background:var(--rosa); box-shadow:0 0 0 1.5px var(--ink-fixed); animation:pulseDot 1.6s ease-in-out infinite}
+#btnTimer.btn--running::after{content:''; width:7px; height:7px; margin-left:1px; border-radius:50%;
+  background:var(--blue); animation:pulseDot 1.6s ease-in-out infinite}
 @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
 @media (max-width:1279px){
   #btnTimer span{display:none}
-  #btnTimer{width:40px; padding:0; justify-content:center}
+  #btnTimer{width:44px; padding:0; justify-content:center}
 }
 @media (max-width:1149px){.brand__txt{display:none}}
 
-/* ══════════════════ janelas ══════════════════ */
+/* ══════════════════ sheets (modais) ══════════════════ */
 .modal{position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
-  padding:20px; background:rgba(23,20,31,.5); animation:fade .25s var(--ease)}
+  padding:20px; background:rgba(0,0,0,.4); animation:fade .25s var(--ease)}
 .modal[hidden]{display:none}
+/* Classes com display próprio (.wk, .monthsec…) venceriam o `hidden` do navegador. */
 [hidden]{display:none !important}
 @keyframes fade{from{opacity:0}}
-.modal__box{background:var(--bg-elevated); border:var(--stroke) solid var(--line); border-radius:var(--r-sheet);
-  box-shadow:var(--shadow-sheet); width:100%; max-width:440px; overflow:hidden; animation:sheetIn .42s var(--ease); position:relative}
-.modal__box--wide{max-width:540px}
-@keyframes sheetIn{from{transform:translateY(28px) rotate(-1.5deg); opacity:0}}
+.modal__box{background:var(--bg-elevated); border-radius:var(--r-sheet); box-shadow:var(--shadow-sheet);
+  width:100%; max-width:420px; overflow:hidden; animation:sheetIn .42s var(--ease); position:relative}
+.modal__box--wide{max-width:520px}
+@keyframes sheetIn{from{transform:translateY(28px) scale(.98); opacity:0}}
+/* na largura compacta a sheet sobe do rodapé, como no iOS */
 @media (max-width:833px){
   .modal{align-items:flex-end; padding:0}
-  .modal__box,.modal__box--wide{max-width:none; border-radius:var(--r-sheet) var(--r-sheet) 0 0; border-bottom:0;
-    box-shadow:0 -5px 0 var(--rosa); padding-bottom:env(safe-area-inset-bottom); animation:sheetUp .45s var(--ease)}
+  .modal__box,.modal__box--wide{max-width:none; border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+    padding-bottom:env(safe-area-inset-bottom); animation:sheetUp .45s var(--ease)}
   @keyframes sheetUp{from{transform:translateY(100%)}}
-  .modal__box::before{content:''; position:absolute; top:9px; left:50%; transform:translateX(-50%);
-    width:40px; height:5px; border-radius:var(--r-pill); background:var(--ink)}
-  .modal__head{padding-top:28px}
+  /* grabber */
+  .modal__box::before{content:''; position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    width:36px; height:5px; border-radius:var(--r-pill); background:var(--bg-fill-2)}
+  .modal__head{padding-top:26px}
 }
 .modal__head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
-  padding:22px 24px 0}
+  padding:20px 22px 0}
 
-/* alerta: confirmação centralizada, também no celular */
+/* ── alerta (UIAlertController) — substitui o confirm() do navegador. Fica centralizado
+   também no iPhone: no iOS, confirmação é alerta, não sheet. ── */
 .modal--alert{z-index:1200}
-.modal--alert .modal__box.alert{max-width:310px; border-radius:22px; background:var(--bg-elevated);
+/* fundo sólido, não material: o vidro translúcido sobre o véu escuro acinzentava o fundo e
+   derrubava o azul dos botões para 3,8:1 no tema claro */
+.modal--alert .modal__box.alert{max-width:290px; border-radius:14px; background:var(--bg-elevated);
   animation:alertIn .32s var(--spring)}
-@keyframes alertIn{from{transform:scale(1.1) rotate(2deg); opacity:0}}
+@keyframes alertIn{from{transform:scale(1.12); opacity:0}}
 @media (max-width:833px){
   .modal.modal--alert{align-items:center; padding:20px}
-  .modal--alert .modal__box.alert{max-width:310px; border-radius:22px; border-bottom:var(--stroke) solid var(--line);
-    box-shadow:var(--shadow-sheet); padding-bottom:0; animation:alertIn .32s var(--spring)}
+  .modal--alert .modal__box.alert{max-width:290px; border-radius:14px; padding-bottom:0;
+    animation:alertIn .32s var(--spring)}
   .modal--alert .modal__box.alert::before{display:none}
 }
-.alert__body{padding:22px 20px 18px; text-align:center}
-.alert__title{margin:0; font-size:var(--fs-title3); line-height:var(--lh-title3); font-weight:800;
-  color:var(--label); letter-spacing:-.025em}
-.alert__msg{margin:6px 0 0; font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label)}
-.alert__actions{display:flex; border-top:var(--stroke) solid var(--line)}
-.alert__btn{flex:1; min-height:48px; border:0; background:transparent; cursor:pointer;
-  font:600 var(--fs-body)/1.2 var(--font); color:var(--blue); padding:10px 8px}
-.alert__btn + .alert__btn{border-left:var(--stroke) solid var(--line)}
-.alert__btn:hover{background:var(--amarelo-tint)}
+.alert__body{padding:20px 18px 18px; text-align:center}
+.alert__title{margin:0; font-size:var(--fs-headline); line-height:var(--lh-headline); font-weight:600;
+  color:var(--label); letter-spacing:-.01em}
+.alert__msg{margin:4px 0 0; font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label)}
+.alert__actions{display:flex; border-top:.5px solid var(--separator)}
+.alert__btn{flex:1; min-height:44px; border:0; background:transparent; cursor:pointer;
+  font:400 var(--fs-body)/1.2 var(--font); color:var(--blue); padding:10px 8px}
+.alert__btn + .alert__btn{border-left:.5px solid var(--separator)}
+.alert__btn:hover{background:var(--bg-fill)}
 .alert__btn:active{background:var(--bg-fill-2)}
-.alert__btn--cancel{font-weight:800}
+/* convenção iOS: a ação segura (Cancelar) fica em negrito; a destrutiva, em vermelho */
+.alert__btn--cancel{font-weight:600}
 .alert__btn--destructive{color:var(--red)}
-.modal__body{padding:18px 24px}
-.modal__foot{padding:8px 24px 24px; display:flex; justify-content:flex-end; gap:12px}
-.iconbtn{width:32px; height:32px; display:grid; place-items:center; border:1.5px solid var(--line); border-radius:50%;
-  background:var(--bg-elevated); color:var(--label); cursor:pointer; flex-shrink:0; transition:background .15s, transform .15s}
-.iconbtn:hover{background:var(--amarelo); color:var(--ink-fixed); border-color:var(--ink-fixed)}
-.iconbtn:active{transform:scale(.92)}
+.modal__body{padding:16px 22px}
+.modal__foot{padding:8px 22px 22px; display:flex; justify-content:flex-end; gap:10px}
+.iconbtn{width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:50%;
+  background:var(--bg-fill); color:var(--label-2); cursor:pointer; flex-shrink:0;
+  transition:background .15s}
+.iconbtn:hover{background:var(--bg-fill-2); color:var(--label)}
+.iconbtn:active{transform:scale(.94)}
 
 /* cronômetro */
-.clockwrap{position:relative; display:grid; place-items:center; margin:0 auto; width:212px; height:212px}
+.clockwrap{position:relative; display:grid; place-items:center; margin:0 auto; width:208px; height:208px}
 .clockwrap .clock{position:absolute; margin:0}
-.clock{font-size:56px; line-height:1; font-weight:800; text-align:center; color:var(--label);
-  font-variant-numeric:tabular-nums; letter-spacing:-.05em}
+.clock{font-family:var(--font-rounded); font-size:54px; line-height:1; font-weight:600;
+  text-align:center; color:var(--label); font-variant-numeric:tabular-nums; letter-spacing:-.02em}
 .clock--end{color:var(--red); animation:beat 1s ease-in-out infinite}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 .clockring circle{fill:none}
-.clockring .bg{stroke:var(--bg-fill-2)}
-.clockring .fg{stroke:var(--rosa); stroke-linecap:round; transition:stroke-dasharray .95s linear}
-.clockring.ending .fg{stroke:var(--vermelho); transition:stroke-dasharray .95s linear,stroke .3s}
+.clockring .bg{stroke:var(--bg-fill)}
+.clockring .fg{stroke:var(--blue); stroke-linecap:round; transition:stroke-dasharray .95s linear}
+.clockring.ending .fg{stroke:var(--red); transition:stroke-dasharray .95s linear,stroke .3s}
 .chips{display:flex; gap:6px; flex-wrap:wrap; justify-content:center}
 .chips.actions{justify-content:flex-end}
 
 /* visor de prompts */
-.lb{background:rgba(23,20,31,.94)}
-.lb__img{max-width:min(92vw,860px); max-height:80vh; border-radius:14px; background:#fff; border:3px solid #FFFBF4}
-.lb__nav{position:absolute; top:50%; transform:translateY(-50%); width:48px; height:48px;
-  display:grid; place-items:center; border:2px solid #FFFBF4; border-radius:50%;
-  background:transparent; color:#fff; cursor:pointer; transition:background .15s, color .15s}
-.lb__nav:hover{background:var(--amarelo); color:var(--ink-fixed)}
+.lb{background:rgba(0,0,0,.92); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px)}
+.lb__img{max-width:min(92vw,860px); max-height:80vh; border-radius:12px; background:#fff}
+.lb__nav{position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px;
+  display:grid; place-items:center; border:0; border-radius:50%;
+  background:rgba(255,255,255,.16); color:#fff; cursor:pointer; transition:background .15s}
+.lb__nav:hover{background:rgba(255,255,255,.3)}
 .lb__nav--prev{left:16px} .lb__nav--next{right:16px}
-.lb__x{position:absolute; top:16px; right:16px; width:36px; height:36px;
-  background:transparent; color:#fff; border-color:#FFFBF4}
-.lb__x:hover{background:var(--amarelo); color:var(--ink-fixed)}
+.lb__x{position:absolute; top:16px; right:16px; width:34px; height:34px;
+  background:rgba(255,255,255,.16); color:#fff}
+.lb__x:hover{background:rgba(255,255,255,.3); color:#fff}
 .lb__cap{position:absolute; bottom:22px; left:0; right:0; text-align:center; color:#fff;
-  font:500 12px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; opacity:.85}
+  font-size:var(--fs-footnote); opacity:.8}
 
 /* notificações */
-.toasts{position:fixed; bottom:22px; right:22px; z-index:1100; display:flex; flex-direction:column;
-  gap:12px; max-width:370px}
+.toasts{position:fixed; bottom:20px; right:20px; z-index:1100; display:flex; flex-direction:column;
+  gap:10px; max-width:360px}
 @media (max-width:833px){.toasts{bottom:calc(84px + env(safe-area-inset-bottom)); left:16px; right:16px; max-width:none}}
-.toast{display:flex; gap:12px; padding:14px 16px; background:var(--bg-elevated);
-  border:var(--stroke) solid var(--line); border-radius:18px; box-shadow:var(--shadow-menu);
-  animation:toastIn .42s var(--spring)}
-.toast .toast__ico{display:inline-flex; color:var(--rosa-txt); margin-top:1px}
-.toast b{display:block; font-size:var(--fs-subhead); font-weight:800; letter-spacing:-.015em; color:var(--label)}
+.toast{display:flex; gap:12px; padding:14px 16px; background:var(--material);
+  -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+  border:.5px solid var(--material-border); border-radius:var(--r-card);
+  box-shadow:var(--shadow-menu); animation:toastIn .42s var(--spring)}
+/* `.toast .toast__ico` e não só `.toast__ico`: a regra `.toast span` (0,1,1), feita para o
+   texto, também casa com o ícone e venceria, deixando-o cinza */
+.toast .toast__ico{display:inline-flex; color:var(--blue); margin-top:1px}
+.toast b{display:block; font-size:var(--fs-subhead); font-weight:600; color:var(--label)}
 .toast span{display:block; font-size:var(--fs-footnote); line-height:var(--lh-footnote); color:var(--label-2)}
-@keyframes toastIn{from{opacity:0; transform:translateY(16px) rotate(2deg)}}
+@keyframes toastIn{from{opacity:0; transform:translateY(16px) scale(.96)}}
 .toast .toast__txt{flex:1; min-width:0}
-.toast__acao{align-self:center; flex-shrink:0; border:var(--stroke) solid var(--ink-fixed); background:var(--rosa); color:var(--ink-fixed);
-  font:700 var(--fs-subhead)/1 var(--font); padding:0 15px; min-height:36px; border-radius:var(--r-pill);
-  box-shadow:2px 2px 0 var(--ink); cursor:pointer}
-.toast__acao:hover{background:var(--amarelo)}
-.toast__acao:active{transform:translate(2px,2px); box-shadow:none}
+/* ação da notificação ("Desfazer"): botão de texto azul, como num banner do iOS */
+.toast__acao{align-self:center; flex-shrink:0; border:0; background:var(--blue-tint); color:var(--blue-press);
+  font:600 var(--fs-subhead)/1 var(--font); padding:0 14px; min-height:34px; border-radius:var(--r-pill);
+  cursor:pointer}
+.toast__acao:hover{filter:brightness(.96)}
+.toast__acao:active{transform:scale(.96)}
 @media (pointer:coarse){.toast__acao{min-height:44px}}
 
 /* rodapé */
-.foot{border-top:var(--stroke) solid var(--line); padding:18px var(--gutter);
+.foot{border-top:.5px solid var(--separator); padding:16px var(--gutter);
   display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  font:500 11.5px/1.5 var(--mono); letter-spacing:.03em; color:var(--label-2)}
+  font-size:var(--fs-caption); color:var(--label-2)}
 @media (max-width:833px){.foot{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
-kbd{font:500 11px/1 var(--mono); padding:3px 6px; border-radius:6px; border:1.5px solid var(--line);
-  background:var(--bg-elevated); color:var(--label)}
-
-/* ══════════════════ capa do painel (risografia) ══════════════════ */
-.capa{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:28px; align-items:center; padding:8px 0 4px}
-.capa__tag{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
-/* título com as tintas fora de registro: duas cópias em sobreposição, deslocadas */
-.riso{position:relative; display:block; margin:18px 0 0; font-size:clamp(64px,10.5vw,138px); line-height:.84;
-  font-weight:800; letter-spacing:-.065em; text-transform:uppercase; color:var(--label)}
-.riso__base{color:transparent}
-.riso__reg{position:absolute; inset:0; mix-blend-mode:var(--blend); pointer-events:none}
-.riso__reg--r{color:var(--rosa); transform:translate(5px,3px); animation:registro 5s ease-in-out infinite}
-.riso__reg--a{color:var(--azul); transform:translate(-3px,-2px); animation:registro 5s ease-in-out infinite reverse}
-@keyframes registro{50%{transform:translate(1px,0)}}
-.riso__sub{margin:20px 0 0; font-size:clamp(23px,2.7vw,32px); line-height:1.12; font-weight:700; letter-spacing:-.03em; max-width:20ch}
-.riso__sub mark{background:linear-gradient(transparent 58%, var(--amarelo) 58% 92%, transparent 92%); color:inherit; padding:0 .08em}
-.dark .riso__sub mark{background:linear-gradient(transparent 58%, rgba(255,225,77,.45) 58% 92%, transparent 92%)}
-/* exceção à regra geral (ações à direita): na capa os botões seguem o alinhamento do título */
-@media (min-width:834px){.capa .actions{justify-content:flex-start}}
-.riso__meta{margin:10px 0 0; font:500 12px/1.4 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--label-2)}
-
-.arte{position:relative; aspect-ratio:1; width:100%; max-width:440px; justify-self:end}
-.arte__f{position:absolute; mix-blend-mode:var(--blend)}
-.arte__sol{inset:6% 14% 30% 10%; border-radius:50%; background:var(--rosa); animation:flutua 9s ease-in-out infinite}
-.arte__sol2{inset:12% 4% 22% 22%; border-radius:50%; background-image:radial-gradient(var(--rosa) 34%, transparent 36%);
-  background-size:9px 9px; animation:flutua 9s ease-in-out infinite -3s}
-.arte__caixa{left:30%; top:40%; width:52%; height:46%; background:var(--azul); border-radius:6px; transform:rotate(-8deg);
-  animation:flutua 11s ease-in-out infinite reverse}
-.arte__tri{left:4%; bottom:4%; width:44%; height:40%; clip-path:polygon(50% 0,100% 100%,0 100%);
-  background-image:radial-gradient(var(--azul) 30%, transparent 32%); background-size:7px 7px; animation:flutua 8s ease-in-out infinite -2s}
-.arte__risco{left:0; right:0; top:50%; height:0; border-top:3px dashed var(--ink); transform:rotate(-14deg); mix-blend-mode:normal; opacity:.75}
-@keyframes flutua{50%{translate:0 -10px; rotate:2deg}}
-.selo{position:absolute; right:-2%; top:-2%; width:150px; height:150px}
-.selo svg{position:absolute; inset:0; width:100%; height:100%; animation:girar 26s linear infinite}
-.selo circle{fill:#FFFBF4; stroke:var(--ink-fixed); stroke-width:2}
-.selo text{font:500 12.5px var(--mono); letter-spacing:.2em; text-transform:uppercase; fill:var(--ink-fixed)}
-.selo__pct{position:absolute; inset:0; display:grid; place-items:center; font-size:38px; font-weight:800;
-  letter-spacing:-.05em; color:var(--ink-fixed); line-height:1}
-@keyframes girar{to{transform:rotate(360deg)}}
-
-/* faixa rolante com as próximas semanas */
-/* de ponta a ponta da janela, fora da coluna do conteúdo. 40px a mais porque a faixa é
-   inclinada: na largura exata os cantos deixariam frestas. O html corta o excesso (overflow-x:clip). */
-.faixa{width:calc(100vw + 40px); margin:4px 0 0 calc(50% - 50vw - 20px); background:var(--ink); color:var(--papel); overflow:hidden;
-  transform:rotate(-1.4deg); padding:13px 0; white-space:nowrap}
-.faixa__trilho{display:inline-flex; gap:38px; animation:rolar 46s linear infinite; font-size:20px; font-weight:700; letter-spacing:-.015em}
-.faixa__trilho span::after{content:"✺"; margin-left:38px; color:var(--rosa)}
-@keyframes rolar{to{transform:translateX(-50%)}}
-
-@media (max-width:899px){
-  .capa{grid-template-columns:1fr; gap:10px}
-  .arte{justify-self:center; max-width:320px; order:-1}
-  .selo{width:124px; height:124px}
-  .selo__pct{font-size:31px}
-}
-@media (max-width:599px){
-  .arte{max-width:236px}
-  .selo{width:104px; height:104px}
-  .selo text{font-size:14px}
-  .selo__pct{font-size:26px}
-}
+kbd{font-family:var(--font); font-size:11px; font-weight:590; padding:2px 6px;
+  border-radius:5px; background:var(--bg-fill); color:var(--label)}
 
 /* ══════════════════ movimento ══════════════════ */
-.rv{opacity:0; transform:translateY(14px); animation:rv .6s var(--ease) forwards;
-  animation-delay:calc(var(--i,0) * 60ms)}
+.rv{opacity:0; transform:translateY(8px); animation:rv .5s var(--ease) forwards;
+  animation-delay:calc(var(--i,0) * 45ms)}
 @keyframes rv{to{opacity:1; transform:none}}
-/* figurinhas entram e assentam na própria inclinação */
-.stats.rv{transform:translateY(14px)}
+/* re-render da mesma tela (cronômetro, meta batida): sem repetir a entrada da página.
+   A celebração do card continua — a regra dela vem depois e tem a mesma especificidade. */
 #app.same-route .rv{animation:none; opacity:1; transform:none}
 #app.same-route .ex--justdone{animation:justdone 1s var(--ease)}
 .slide-next{animation:slideNext .38s var(--ease) both}
@@ -766,20 +708,21 @@ kbd{font:500 11px/1 var(--mono); padding:3px 6px; border-radius:6px; border:1.5p
 @keyframes slideNext{from{opacity:0; transform:translateX(22px)}}
 @keyframes slidePrev{from{opacity:0; transform:translateX(-22px)}}
 .pop{animation:pop .44s var(--spring)}
-@keyframes pop{0%{transform:scale(1)}36%{transform:scale(1.2) rotate(-3deg)}100%{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}36%{transform:scale(1.18)}100%{transform:scale(1)}}
 .ex--justdone{animation:rv .5s var(--ease) both, justdone 1s var(--ease)}
-@keyframes justdone{0%{box-shadow:0 0 0 0 var(--verde)}40%{box-shadow:8px 8px 0 0 var(--verde)}100%{box-shadow:none}}
+@keyframes justdone{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 45%,transparent)}
+  40%{box-shadow:0 0 0 12px color-mix(in srgb,var(--green) 0%,transparent)}100%{box-shadow:none}}
 .ex--justdone .ex__count{animation:pop .6s var(--spring) .05s}
 .fill--pulse::after{content:''; position:absolute; inset:0; transform:translateX(-100%);
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);
   animation:sweep .7s var(--ease)}
 @keyframes sweep{to{transform:translateX(120%)}}
 .rankbar-shine::after{content:''; position:absolute; inset:0;
-  background:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.5) 50%,transparent 68%);
+  background:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.42) 50%,transparent 68%);
   animation:shine 3.4s linear infinite}
 @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .heat i{animation:cellin .34s var(--ease) both; animation-delay:calc(var(--c,0) * 3ms)}
-@keyframes cellin{from{opacity:0; transform:scale(.3)}}
+@keyframes cellin{from{opacity:0; transform:scale(.4)}}
 .flicker{display:inline-flex; animation:flicker 2.6s ease-in-out infinite; transform-origin:50% 80%}
 @keyframes flicker{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.12) rotate(-5deg)}
   60%{transform:scale(.97) rotate(3deg)}}
@@ -792,67 +735,64 @@ kbd{font:500 11px/1 var(--mono); padding:3px 6px; border-radius:6px; border:1.5p
 .ob-back{animation:obback .34s var(--ease) both}
 @keyframes obin{from{opacity:0; transform:translateX(18px)}}
 @keyframes obback{from{opacity:0; transform:translateX(-18px)}}
-.badge:not(.badge--locked):hover{transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--ink)}
+.badge:not(.badge--locked):hover{transform:translateY(-2px)}
 .badge__ico{transition:transform .3s var(--spring)}
-.badge:not(.badge--locked):hover .badge__ico{transform:scale(1.12) rotate(-8deg)}
+.badge:not(.badge--locked):hover .badge__ico{transform:scale(1.12) rotate(-7deg)}
 .wk .avatar{transition:transform .25s var(--spring)}
-.wk:hover .avatar{transform:rotate(-6deg) scale(1.06)}
-.heroart{display:block; width:100%; height:auto; margin:0 0 20px; border-radius:16px;
-  border:var(--stroke) solid var(--line); animation:artin .8s var(--ease) both}
+.wk:hover .avatar{transform:scale(1.06)}
+.heroart{display:block; width:100%; height:auto; margin:0 0 18px; border-radius:var(--r-card);
+  animation:artin .8s var(--ease) both}
 @keyframes artin{from{opacity:0; transform:scale(.99)}}
-#heroChallenge{cursor:pointer; transition:transform .2s var(--spring), background .15s}
-#heroChallenge:hover,#heroChallenge:focus-visible{transform:rotate(-2deg) scale(1.04)}
+#heroChallenge{border:0; cursor:pointer; font-family:inherit; transition:transform .2s var(--spring)}
+#heroChallenge:hover,#heroChallenge:focus-visible{transform:scale(1.04)}
 
 /* efeitos */
 .fx{position:fixed; inset:0; pointer-events:none; z-index:1200; overflow:hidden}
-.confetti{position:absolute; width:10px; height:10px; border-radius:50%;
+.confetti{position:absolute; width:9px; height:9px; border-radius:2px;
   animation:conf var(--d,1000ms) cubic-bezier(.15,.6,.5,1) forwards}
-.confetti:nth-child(3n){border-radius:2px}
-.confetti:nth-child(3n+1){clip-path:polygon(50% 0,100% 100%,0 100%); border-radius:0}
 @keyframes conf{0%{opacity:1; transform:translate(-50%,-50%) rotate(0) scale(1)}
   100%{opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 260px))
     rotate(var(--r)) scale(.5)}}
-.fxdelta{position:absolute; transform:translate(-50%,-50%); font-family:var(--font);
-  font-weight:800; font-size:22px; letter-spacing:-.04em; color:var(--rosa-txt); white-space:nowrap;
+.fxdelta{position:absolute; transform:translate(-50%,-50%); font-family:var(--font-rounded);
+  font-weight:700; font-size:20px; color:var(--blue); white-space:nowrap;
   animation:fxup .95s var(--ease) forwards}
-.fxdelta--down{color:var(--red); font-size:18px}
-.fxdelta--goal{color:var(--green); font-size:23px}
+.fxdelta--down{color:var(--red); font-size:17px}
+.fxdelta--goal{color:var(--green); font-size:21px}
 @keyframes fxup{0%{opacity:0; transform:translate(-50%,-30%) scale(.7)}
-  22%{opacity:1; transform:translate(-50%,-60%) scale(1.08)}
+  22%{opacity:1; transform:translate(-50%,-60%) scale(1.05)}
   100%{opacity:0; transform:translate(-50%,-185%) scale(1)}}
 
-/* ══════════════════ alvos de toque (WCAG 2.5.5) ══════════════════
+/* ══════════════════ alvos de toque (HIG: 44×44pt · WCAG 2.5.5) ══════════════════
    Em tela de toque os controles compactos crescem para 44px de verdade. Ampliar só a
    área com pseudo-elemento faria vizinhos do stepper (−, +1, +5) roubarem o toque um
-   do outro, então aumento o tamanho real. */
+   do outro, então aumento o tamanho real. Este bloco sumiu na reescrita para o HIG. */
 @media (pointer:coarse){
   .btn,.btn--sm{min-height:44px; min-width:44px}
-  .btn--icon,.btn--icon.btn--sm,.tools .btn--icon{width:44px; min-height:44px}
-  .tools .btn{min-height:44px}
+  .btn--icon,.btn--icon.btn--sm{width:44px; min-height:44px}
   .joined .btn{min-height:44px; min-width:44px}
   .segmented button{min-height:44px}
   .iconbtn,.lb__x{width:44px; height:44px}
   .nav a{min-height:44px}
   .brand{min-width:44px}
-  .switch{min-height:44px; min-width:54px}
+  .switch{min-height:44px; min-width:51px}
   .pill--action,#heroChallenge{min-height:44px; padding:0 14px}
 }
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important; transition:none!important}
   .rv,.heat i,.heroart{opacity:1!important; transform:none!important}
-  .stat{transform:rotate(var(--r,0deg))!important}
   .fx{display:none}
 }
 
 /* ══════════════════ utilitários ══════════════════
    Substituem estilos que viviam escritos no JS. Os de espaço levam !important para manter
-   a mesma força do style="" que substituíram. Cor sempre por token. */
+   a mesma força do style="" que substituíram. Cor sempre por token: assim uma troca de
+   design system não deixa cor órfã no JS. */
 .m-0{margin:0 !important}
 .gap-6{gap:6px !important}
 .gap-10{gap:10px !important}
 .txt-label{color:var(--label)}
 .txt-green{color:var(--green)}
-.ring__pct{display:block; color:var(--rosa-txt)}
+.ring__pct{display:block; color:var(--blue)}
 .roleta__out{margin:16px 0 0; min-height:var(--lh-headline)}
-.badge__quando{margin-top:8px; color:var(--blue); font-weight:700}
+.badge__quando{margin-top:8px; color:var(--blue); font-weight:600}
