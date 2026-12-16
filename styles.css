@@ -5,10 +5,11 @@
    Fonte dos valores: os arquivos de tokens do Material 3 no Jetpack Compose
    (androidx-main, material3/tokens) e os tokens do material-web. Onde o token não
    foi encontrado, o comentário diz.
-   · Cor: paleta própria — Space Indigo #2D3047 (primária no claro, exata; base dos neutros),
-     Lavender #E3DFFF (contêiner primário no claro e primária no escuro, exata), Thistle #D3C0CD
-     (contêiner secundário no claro, exato), Rosy Taupe #B19994 e Dusty Taupe #937666
-     (terciária). Sucesso: verde fora da paleta, dessaturado para combinar. Erro: vermelho do M3. Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
+   · Cor: paleta própria — Steel Azure #054A91 (primária no claro, exata, 8,8:1 com branco),
+     Wisteria Blue #81A4CD (primária no escuro, exata), Steel Blue #3E7CB1 (matiz da secundária),
+     Alice Blue #DBE4EE (base dos neutros; exata no contêiner mais alto do claro) e Harvest Orange
+     #F17300 (terciária: exata no escuro; no claro, #AC5000, porque o laranja dá 2,9:1 com branco).
+     Sucesso: verde fora da paleta, dessaturado. Erro: vermelho do M3. Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
      croma reduzido nos contêineres. Erro segue o vermelho de referência do M3.
    · Tipo: Roboto Flex (Google Fonts), escala do M3: display, headline, title, body, label.
    · Forma: escala de cantos 4 / 8 / 12 / 16 / 20 / 28 / 32 / 48 / cheio.
@@ -20,25 +21,25 @@
 
 :root{
   /* ── Cor · esquema claro ── */
-  --primary:#2D3047;              --on-primary:#FFFFFF;
-  --primary-container:#E3DFFF;    --on-primary-container:#2D3047;
-  --secondary:#73556B;
-  --secondary-container:#D3C0CD;  --on-secondary-container:#2C1326;
-  --tertiary:#7D553E;
-  --tertiary-container:#FFDAD3;   --on-tertiary-container:#2E1500;
+  --primary:#054A91;              --on-primary:#FFFFFF;
+  --primary-container:#DAE2FF;    --on-primary-container:#001B3D;
+  --secondary:#1A6395;
+  --secondary-container:#D0E4FF;  --on-secondary-container:#001D32;
+  --tertiary:#AC5000;
+  --tertiary-container:#FFDCC7;   --on-tertiary-container:#2D1600;
   --error:#B3261E;                --on-error:#FFFFFF;
   --error-container:#F9DEDC;      --on-error-container:#410E0B;
-  --surface:#F9F9FF;
-  --surface-dim:#D9D9E1;          --surface-bright:#F9F9FF;
+  --surface:#F5FAFF;
+  --surface-dim:#D5DBE1;          --surface-bright:#F5FAFF;
   --surface-container-lowest:#FFFFFF;
-  --surface-container-low:#F3F3FB;
-  --surface-container:#EDEDF7;
-  --surface-container-high:#E7E7F1;
-  --surface-container-highest:#E1E2EB;
-  --on-surface:#1A1B23;           --on-surface-variant:#454652;
-  --outline:#757684;              --outline-variant:#C5C5D4;
-  --inverse-surface:#2F3037;      --inverse-on-surface:#F0F0F8;
-  --inverse-primary:#E3DFFF;
+  --surface-container-low:#EEF4FB;
+  --surface-container:#E7EFF7;
+  --surface-container-high:#E0E9F3;
+  --surface-container-highest:#DBE4EE;
+  --on-surface:#151C23;           --on-surface-variant:#3D4853;
+  --outline:#6D7884;              --outline-variant:#BCC8D5;
+  --inverse-surface:#2B3137;      --inverse-on-surface:#EBF1F8;
+  --inverse-primary:#81A4CD;
   --scrim:#000000;
   /* sucesso: tons do Shamrock (o M3 não tem papel de sucesso) */
   --success:#266A53;              --on-success:#FFFFFF;
@@ -46,8 +47,8 @@
 
   /* a paleta nos valores exatos, onde contraste de texto não depende dela: marca (logotipo é
      exceção do WCAG 1.4.3) e confete — Shamrock, Lobster pink, Peach fuzz, Muted olive, Granite */
-  --brand-bg:#2D3047; --brand-fg:#E3DFFF;      /* Space Indigo com Lavender (10:1) */
-  --fx-1:#2D3047; --fx-2:#E3DFFF; --fx-3:#D3C0CD; --fx-4:#B19994; --fx-5:#937666; --fx-6:#266A53;
+  --brand-bg:#054A91; --brand-fg:#FFFFFF;      /* Steel Azure com branco (8,8:1) */
+  --fx-1:#054A91; --fx-2:#F17300; --fx-3:#81A4CD; --fx-4:#3E7CB1; --fx-5:#DBE4EE; --fx-6:#266A53;
 
   /* ── Tipo (TypeScaleTokens: tamanho / altura de linha / peso / tracking) ── */
   --font:"Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -112,30 +113,30 @@
 
 .dark{
   /* ── Cor · esquema escuro ── */
-  --primary:#E3DFFF;              --on-primary:#2D3047;
-  --primary-container:#404564;    --on-primary-container:#E3DFFF;
-  --secondary:#D3C0CD;
-  --secondary-container:#564050;  --on-secondary-container:#F6DBEE;
-  --tertiary:#E5BEB5;
-  --tertiary-container:#5F402D;   --on-tertiary-container:#FFDAD3;
+  --primary:#81A4CD;              --on-primary:#001F44;
+  --primary-container:#24467D;    --on-primary-container:#DAE2FF;
+  --secondary:#A7CAF2;
+  --secondary-container:#304962;  --on-secondary-container:#D0E4FF;
+  --tertiary:#F17300;
+  --tertiary-container:#6C3A17;   --on-tertiary-container:#FFDCC7;
   --error:#F2B8B5;                --on-error:#601410;
   --error-container:#8C1D18;      --on-error-container:#F9DEDC;
-  --surface:#131319;
-  --surface-dim:#131319;          --surface-bright:#38393F;
-  --surface-container-lowest:#0D0E14;
-  --surface-container-low:#1B1B22;
-  --surface-container:#1F1F26;
-  --surface-container-high:#292931;
-  --surface-container-highest:#34343C;
-  --on-surface:#E1E2EB;           --on-surface-variant:#C5C5D4;
-  --outline:#8F909E;              --outline-variant:#454652;
-  --inverse-surface:#E1E2EB;      --inverse-on-surface:#2F3037;
-  --inverse-primary:#2D3047;
+  --surface:#0F1419;
+  --surface-dim:#0F1419;          --surface-bright:#353A3F;
+  --surface-container-lowest:#080F15;
+  --surface-container-low:#161C22;
+  --surface-container:#1A2026;
+  --surface-container-high:#252B31;
+  --surface-container-highest:#2E363D;
+  --on-surface:#DCE3EC;           --on-surface-variant:#BCC8D5;
+  --outline:#87929E;              --outline-variant:#3D4853;
+  --inverse-surface:#DCE3EC;      --inverse-on-surface:#2B3137;
+  --inverse-primary:#054A91;
   --success:#90D4B9;              --on-success:#003828;
   --success-container:#1E4F3E;    --on-success-container:#BDEDD9;
   --contorno-bg:var(--surface-container-highest);
-  --brand-bg:#E3DFFF; --brand-fg:#2D3047;      /* no escuro a marca inverte, como a primária */
-  --fx-1:#E3DFFF; --fx-2:#8B8FB8; --fx-6:#90D4B9;
+  --brand-bg:#81A4CD; --brand-fg:#0A1E3D;      /* no escuro a marca usa a primária do escuro */
+  --fx-1:#81A4CD; --fx-5:#054A91; --fx-6:#90D4B9;
 }
 
 /* ══════════════════ base ══════════════════ */
@@ -531,8 +532,7 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .stat b small{font:var(--title-m); color:var(--on-surface-variant)}
 .stat>span{display:block; font:var(--label-m); letter-spacing:var(--label-m-t);
   color:var(--on-surface-variant); margin-top:2px}
-/* sequência ativa: terciária (Dusty Taupe); com a primária Space Indigo, quase preta, o
-   destaque se confundia com o texto comum */
+/* sequência ativa: terciária (Harvest Orange), a cor da chama */
 .stat--hl b{color:var(--tertiary)}
 /* número de texto (nome da patente): o 28px dos números não cabe — "Rabiscador" invadia a coluna
    vizinha. Title large, quebra de linha permitida e hifenização como último recurso. */
