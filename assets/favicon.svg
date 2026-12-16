@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Ícone do site: a mesma marca da barra superior (.brand__mark) — cor principal da paleta,
-       Granite (#4E6151), canto 16 (forma "large" do M3 em 64px) e "C52" em branco (6,7:1). -->
-  <rect width="64" height="64" rx="16" fill="#4E6151"/>
+       Lobster pink (#DB5461), canto 16 (forma "large" do M3 em 64px) e "C52" em branco, bold
+       grande (3,9:1; logotipo é exceção do WCAG 1.4.3). -->
+  <rect width="64" height="64" rx="16" fill="#DB5461"/>
   <text x="32" y="41.5" text-anchor="middle" fill="#fff"
         font-family="'Roboto Flex', Roboto, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
         font-size="27" font-weight="800" letter-spacing="-1">C52</text>

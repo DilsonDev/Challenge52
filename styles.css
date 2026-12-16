@@ -5,9 +5,10 @@
    Fonte dos valores: os arquivos de tokens do Material 3 no Jetpack Compose
    (androidx-main, material3/tokens) e os tokens do material-web. Onde o token não
    foi encontrado, o comentário diz.
-   · Cor: paleta própria — Granite #4E6151 (primária, valor exato no claro, e base dos neutros),
-     Muted olive #9EBD6E (secundária), Lobster pink #DB5461 (terciária), Peach fuzz #FFD3BA
-     (contêiner terciário) e Shamrock #169873 (sucesso). Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
+   · Cor: paleta própria — Lobster pink #DB5461 (primária), Peach fuzz #FFD3BA (contêiner
+     primário, valor exato no claro), Granite #4E6151 (secundária e base dos neutros), Muted
+     olive #9EBD6E (terciária) e Shamrock #169873 (sucesso). O erro foi escurecido no claro
+     (#93000B) e puxado para o laranja no escuro (#FF816B) para não se confundir com a primária. Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
      croma reduzido nos contêineres. Erro segue o vermelho de referência do M3.
    · Tipo: Roboto Flex (Google Fonts), escala do M3: display, headline, title, body, label.
    · Forma: escala de cantos 4 / 8 / 12 / 16 / 20 / 28 / 32 / 48 / cheio.
@@ -19,13 +20,13 @@
 
 :root{
   /* ── Cor · esquema claro ── */
-  --primary:#4E6151;              --on-primary:#FFFFFF;
-  --primary-container:#CEEAD2;    --on-primary-container:#0A200E;
-  --secondary:#4B6724;
-  --secondary-container:#D5EAB2;  --on-secondary-container:#171E00;
-  --tertiary:#BF3A4B;
-  --tertiary-container:#FFD3BA;   --on-tertiary-container:#2D1600;
-  --error:#B3261E;                --on-error:#FFFFFF;
+  --primary:#BF3A4B;              --on-primary:#FFFFFF;
+  --primary-container:#FFD3BA;    --on-primary-container:#2D1600;
+  --secondary:#4C6450;
+  --secondary-container:#CEEAD2;  --on-secondary-container:#0A200E;
+  --tertiary:#4B6724;
+  --tertiary-container:#D5EAB2;   --on-tertiary-container:#171E00;
+  --error:#93000B;                --on-error:#FFFFFF;
   --error-container:#F9DEDC;      --on-error-container:#410E0B;
   --surface:#F4FBF5;
   --surface-dim:#D5DCD6;          --surface-bright:#F4FBF5;
@@ -37,7 +38,7 @@
   --on-surface:#181D19;           --on-surface-variant:#3E4A40;
   --outline:#6E7A70;              --outline-variant:#BCCABE;
   --inverse-surface:#2C322D;      --inverse-on-surface:#ECF2EC;
-  --inverse-primary:#B2CDB6;
+  --inverse-primary:#FFB3B4;
   --scrim:#000000;
   /* sucesso: tons do Shamrock (o M3 não tem papel de sucesso) */
   --success:#006C50;              --on-success:#FFFFFF;
@@ -45,8 +46,8 @@
 
   /* a paleta nos valores exatos, onde contraste de texto não depende dela: marca (logotipo é
      exceção do WCAG 1.4.3) e confete — Shamrock, Lobster pink, Peach fuzz, Muted olive, Granite */
-  --brand-granite:#4E6151;
-  --fx-1:#4E6151; --fx-2:#DB5461; --fx-3:#FFD3BA; --fx-4:#169873; --fx-5:#9EBD6E; --fx-6:#B2CDB6;
+  --brand-lobster:#DB5461;
+  --fx-1:#DB5461; --fx-2:#FFD3BA; --fx-3:#9EBD6E; --fx-4:#169873; --fx-5:#4E6151; --fx-6:#BF3A4B;
 
   /* ── Tipo (TypeScaleTokens: tamanho / altura de linha / peso / tracking) ── */
   --font:"Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -111,13 +112,13 @@
 
 .dark{
   /* ── Cor · esquema escuro ── */
-  --primary:#B2CDB6;              --on-primary:#1F3523;
-  --primary-container:#354C39;    --on-primary-container:#CEEAD2;
-  --secondary:#B4D087;
-  --secondary-container:#3A4D1E;  --on-secondary-container:#D5EAB2;
-  --tertiary:#FFB3B4;
-  --tertiary-container:#6C3917;   --on-tertiary-container:#FFD3BA;
-  --error:#F2B8B5;                --on-error:#601410;
+  --primary:#FFB3B4;              --on-primary:#67001B;
+  --primary-container:#6C3917;    --on-primary-container:#FFD3BA;
+  --secondary:#B2CDB6;
+  --secondary-container:#354C39;  --on-secondary-container:#CEEAD2;
+  --tertiary:#B4D087;
+  --tertiary-container:#3A4D1E;   --on-tertiary-container:#D5EAB2;
+  --error:#FF816B;                --on-error:#500900;
   --error-container:#8C1D18;      --on-error-container:#F9DEDC;
   --surface:#0F1510;
   --surface-dim:#0F1510;          --surface-bright:#353B36;
@@ -129,11 +130,11 @@
   --on-surface:#DDE4DE;           --on-surface-variant:#BCCABE;
   --outline:#879489;              --outline-variant:#3E4A40;
   --inverse-surface:#DDE4DE;      --inverse-on-surface:#2C322D;
-  --inverse-primary:#4E6151;
+  --inverse-primary:#BF3A4B;
   --success:#59DCB0;              --on-success:#003828;
   --success-container:#00513B;    --on-success-container:#ACF1D5;
   --contorno-bg:var(--surface-container-highest);
-  --fx-1:#B2CDB6; --fx-6:#4E6151;
+  --fx-6:#FFB3B4;
 }
 
 /* ══════════════════ base ══════════════════ */
@@ -239,7 +240,7 @@ button{font-family:inherit}
 .topbar--scrolled{background:var(--surface-container)}
 .brand{display:flex; align-items:center; gap:12px; color:var(--on-surface); min-height:48px}
 .brand__mark{width:40px; height:40px; display:grid; place-items:center; border-radius:var(--shape-m);
-  background:var(--brand-granite); color:#fff; font:700 14px/1 var(--font); letter-spacing:0;
+  background:var(--brand-lobster); color:#fff; font:700 14px/1 var(--font); letter-spacing:0;
   transition:border-radius var(--spring-fast-d) var(--spring-fast)}
 .brand:hover .brand__mark{border-radius:var(--shape-l-plus)}
 .brand__txt b{display:block; font:var(--title-m); letter-spacing:var(--title-m-t)}
@@ -530,8 +531,8 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .stat b small{font:var(--title-m); color:var(--on-surface-variant)}
 .stat>span{display:block; font:var(--label-m); letter-spacing:var(--label-m-t);
   color:var(--on-surface-variant); margin-top:2px}
-/* sequência ativa: terciária (Lobster pink); com a primária Granite, o destaque parecia texto apagado */
-.stat--hl b{color:var(--tertiary)}
+/* sequência ativa: na cor principal (Lobster pink, que combina com a chama) */
+.stat--hl b{color:var(--primary)}
 /* número de texto (nome da patente): o 28px dos números não cabe — "Rabiscador" invadia a coluna
    vizinha. Title large, quebra de linha permitida e hifenização como último recurso. */
 .stat{min-width:0}
