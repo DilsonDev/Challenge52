@@ -7,9 +7,13 @@ Interface em **Material Design 3 Expressive** ([m3.material.io](https://m3.mater
 vêm dos arquivos de tokens do Material 3 no Jetpack Compose (`androidx-main`, `material3/tokens`) e
 dos tokens do `material-web`.
 
-- **Cor** — esquema de referência do M3 (semente `#6750A4`), claro e escuro, com os papéis
-  `primary`, `secondary-container`, `surface-container-*`, `on-surface-variant`, `outline-variant` etc.
-  O M3 não tem papel de sucesso: o verde (`--success`, `--success-container`) é cor customizada.
+- **Cor** — paleta própria distribuída nos papéis do M3, claro e escuro: Shamrock `#169873`
+  (primária), Granite `#4E6151` (secundária e neutros), Lobster pink `#DB5461` (terciária),
+  Peach fuzz `#FFD3BA` (contêiner terciário) e Muted olive `#9EBD6E` (sucesso, papel que o M3 não
+  tem). Os tons foram gerados como no M3 (mesmo matiz, tom = L\* do CIELAB, uma aproximação do HCT),
+  com croma reduzido nos contêineres. Shamrock e Lobster pink com texto branco dão 3,6:1 e 3,9:1;
+  por isso botões e texto usam tons mais escuros (claro) ou mais claros (escuro) do mesmo matiz. As
+  cores exatas ficam na marca, no ícone do site e no confete. Erro segue o vermelho do M3.
 - **Tipo** — Roboto Flex pelo Google Fonts e a escala do M3 (Display, Headline, Title, Body, Label),
   com tracking por estilo.
 - **Ícones** — Material Symbols Rounded, só o subconjunto usado (`icon_names=` no link). O ícone da
@@ -124,8 +128,8 @@ contagem no cronômetro, slide direcional ao mudar de semana.
 Auditado contra WCAG 2.1 AA. Decisões que valem registro:
 
 - **Foco** usa `outline` de 3px na cor `secondary`, com offset; branco sobre o visor de prompts.
-- **Contraste** — os pares do esquema M3 passam AA nos dois temas; os pares do verde customizado
-  foram medidos (menor: 4,99:1, verde sobre `secondary-container` no claro).
+- **Contraste** — todos os pares de texto da paleta foram medidos nos dois temas e passam AA
+  (menor: 4,62:1, terciária sobre `surface-container` no claro).
 - **Regiões de status:** `#toasts` é `role="status"`, e `#srStatus` (visualmente oculto) anuncia
   contadores, metas batidas e troca de tela. O `<main>` **não** é live region — era, e fazia o leitor
   de tela recitar a página inteira a cada re-render.

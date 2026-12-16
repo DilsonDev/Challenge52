@@ -5,8 +5,10 @@
    Fonte dos valores: os arquivos de tokens do Material 3 no Jetpack Compose
    (androidx-main, material3/tokens) e os tokens do material-web. Onde o token não
    foi encontrado, o comentário diz.
-   · Cor: esquema de referência (semente #6750A4), claro e escuro. Verde de sucesso é
-     cor customizada, fora do esquema (o M3 não tem papel de sucesso).
+   · Cor: paleta própria — Shamrock #169873 (primária), Granite #4E6151 (secundária e
+     neutros), Lobster pink #DB5461 (terciária), Peach fuzz #FFD3BA (contêiner terciário) e
+     Muted olive #9EBD6E (sucesso). Tons gerados como no M3: mesmo matiz, tom = L* (CIELAB),
+     croma reduzido nos contêineres. Erro segue o vermelho de referência do M3.
    · Tipo: Roboto Flex (Google Fonts), escala do M3: display, headline, title, body, label.
    · Forma: escala de cantos 4 / 8 / 12 / 16 / 20 / 28 / 32 / 48 / cheio.
    · Estados: camada de estado com a cor do conteúdo (hover 8%, foco 12%, pressão 12%)
@@ -16,33 +18,35 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root{
-  /* ── Cor · esquema claro (ColorLightTokens) ── */
-  --primary:#6750A4;              --on-primary:#FFFFFF;
-  --primary-container:#EADDFF;    --on-primary-container:#21005D;
-  --secondary:#625B71;
-  --secondary-container:#E8DEF8;  --on-secondary-container:#1D192B;
-  --tertiary:#7D5260;
-  --tertiary-container:#FFD8E4;   --on-tertiary-container:#31111D;
+  /* ── Cor · esquema claro ── */
+  --primary:#006C50;              --on-primary:#FFFFFF;
+  --primary-container:#ACF1D5;    --on-primary-container:#002116;
+  --secondary:#4C6450;
+  --secondary-container:#CEEAD2;  --on-secondary-container:#0A200E;
+  --tertiary:#BF3A4B;
+  --tertiary-container:#FFD3BA;   --on-tertiary-container:#2D1600;
   --error:#B3261E;                --on-error:#FFFFFF;
   --error-container:#F9DEDC;      --on-error-container:#410E0B;
-  --surface:#FEF7FF;
-  --surface-dim:#DED8E1;          --surface-bright:#FEF7FF;
+  --surface:#F4FBF5;
+  --surface-dim:#D5DCD6;          --surface-bright:#F4FBF5;
   --surface-container-lowest:#FFFFFF;
-  --surface-container-low:#F7F2FA;
-  --surface-container:#F3EDF7;
-  --surface-container-high:#ECE6F0;
-  --surface-container-highest:#E6E0E9;
-  --on-surface:#1D1B20;           --on-surface-variant:#49454F;
-  --outline:#79747E;              --outline-variant:#CAC4D0;
-  --inverse-surface:#322F35;      --inverse-on-surface:#F5EFF7;
-  --inverse-primary:#D0BCFF;
+  --surface-container-low:#EEF5EF;
+  --surface-container:#E9F0EA;
+  --surface-container-high:#E3EAE4;
+  --surface-container-highest:#DDE4DE;
+  --on-surface:#181D19;           --on-surface-variant:#3E4A40;
+  --outline:#6E7A70;              --outline-variant:#BCCABE;
+  --inverse-surface:#2C322D;      --inverse-on-surface:#ECF2EC;
+  --inverse-primary:#59DCB0;
   --scrim:#000000;
-  /* sucesso: cor customizada (tons do verde de referência do Material Theme Builder) */
-  --success:#386A20;              --on-success:#FFFFFF;
-  --success-container:#B7F397;    --on-success-container:#042100;
+  /* sucesso: tons do Muted olive (o M3 não tem papel de sucesso) */
+  --success:#49671D;              --on-success:#FFFFFF;
+  --success-container:#D2ECA8;    --on-success-container:#171E00;
 
-  /* confete: papéis do esquema, decorativos */
-  --fx-1:#6750A4; --fx-2:#7D5260; --fx-3:#386A20; --fx-4:#B3261E; --fx-5:#9A82DB; --fx-6:#E8B6C8;
+  /* a paleta nos valores exatos, onde contraste de texto não depende dela: marca (logotipo é
+     exceção do WCAG 1.4.3) e confete — Shamrock, Lobster pink, Peach fuzz, Muted olive, Granite */
+  --brand-shamrock:#169873;
+  --fx-1:#169873; --fx-2:#DB5461; --fx-3:#FFD3BA; --fx-4:#9EBD6E; --fx-5:#4E6151; --fx-6:#006C50;
 
   /* ── Tipo (TypeScaleTokens: tamanho / altura de linha / peso / tracking) ── */
   --font:"Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -106,30 +110,30 @@
 @media (max-width:833px){ :root{ --gutter:16px } }
 
 .dark{
-  /* ── Cor · esquema escuro (ColorDarkTokens) ── */
-  --primary:#D0BCFF;              --on-primary:#381E72;
-  --primary-container:#4F378B;    --on-primary-container:#EADDFF;
-  --secondary:#CCC2DC;
-  --secondary-container:#4A4458;  --on-secondary-container:#E8DEF8;
-  --tertiary:#EFB8C8;
-  --tertiary-container:#633B48;   --on-tertiary-container:#FFD8E4;
+  /* ── Cor · esquema escuro ── */
+  --primary:#59DCB0;              --on-primary:#003828;
+  --primary-container:#00513B;    --on-primary-container:#ACF1D5;
+  --secondary:#B2CDB6;
+  --secondary-container:#354C39;  --on-secondary-container:#CEEAD2;
+  --tertiary:#FFB3B4;
+  --tertiary-container:#6C3917;   --on-tertiary-container:#FFD3BA;
   --error:#F2B8B5;                --on-error:#601410;
   --error-container:#8C1D18;      --on-error-container:#F9DEDC;
-  --surface:#141218;
-  --surface-dim:#141218;          --surface-bright:#3B383E;
-  --surface-container-lowest:#0F0D13;
-  --surface-container-low:#1D1B20;
-  --surface-container:#211F26;
-  --surface-container-high:#2B2930;
-  --surface-container-highest:#36343B;
-  --on-surface:#E6E0E9;           --on-surface-variant:#CAC4D0;
-  --outline:#938F99;              --outline-variant:#49454F;
-  --inverse-surface:#E6E0E9;      --inverse-on-surface:#322F35;
-  --inverse-primary:#6750A4;
-  --success:#9CD67D;              --on-success:#0C3900;
-  --success-container:#205107;    --on-success-container:#B7F397;
+  --surface:#0F1510;
+  --surface-dim:#0F1510;          --surface-bright:#353B36;
+  --surface-container-lowest:#081009;
+  --surface-container-low:#181D19;
+  --surface-container:#1C211D;
+  --surface-container-high:#262B27;
+  --surface-container-highest:#313631;
+  --on-surface:#DDE4DE;           --on-surface-variant:#BCCABE;
+  --outline:#879489;              --outline-variant:#3E4A40;
+  --inverse-surface:#DDE4DE;      --inverse-on-surface:#2C322D;
+  --inverse-primary:#006C50;
+  --success:#B2D181;              --on-success:#213600;
+  --success-container:#364E14;    --on-success-container:#D2ECA8;
   --contorno-bg:var(--surface-container-highest);
-  --fx-1:#D0BCFF; --fx-2:#EFB8C8; --fx-3:#9CD67D; --fx-4:#F2B8B5; --fx-5:#CCC2DC; --fx-6:#FFD8E4;
+  --fx-6:#59DCB0;
 }
 
 /* ══════════════════ base ══════════════════ */
@@ -235,7 +239,7 @@ button{font-family:inherit}
 .topbar--scrolled{background:var(--surface-container)}
 .brand{display:flex; align-items:center; gap:12px; color:var(--on-surface); min-height:48px}
 .brand__mark{width:40px; height:40px; display:grid; place-items:center; border-radius:var(--shape-m);
-  background:var(--primary); color:var(--on-primary); font:700 14px/1 var(--font); letter-spacing:0;
+  background:var(--brand-shamrock); color:#fff; font:700 14px/1 var(--font); letter-spacing:0;
   transition:border-radius var(--spring-fast-d) var(--spring-fast)}
 .brand:hover .brand__mark{border-radius:var(--shape-l-plus)}
 .brand__txt b{display:block; font:var(--title-m); letter-spacing:var(--title-m-t)}
