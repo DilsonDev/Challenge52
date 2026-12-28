@@ -2465,8 +2465,8 @@ const TXT = {
   themeTitle:['Tema claro/escuro (D)','Light/dark theme (D)'],
   themeAria:['Alternar tema','Toggle theme'],
   secoes:['Seções','Sections'],
-  footMat:['Material: <strong>Challenge 52 — Guia + Lista de Prompts</strong>. Progresso salvo neste navegador.',
-           'Material: <strong>Challenge 52 — Guide + Prompt List</strong>. Progress saved in this browser.'],
+  footMat:['Material: <strong>Challenge 52 — Guia + Lista de Prompts</strong>.',
+           'Material: <strong>Challenge 52 — Guide + Prompt List</strong>.'],
   footKeys:['Atalhos: <span class="foot__letters"><kbd>C</kbd> desafios · <kbd>G</kbd> mapa · <kbd>T</kbd> timer · <kbd>D</kbd> tema · </span><kbd>←</kbd> <kbd>→</kbd> semanas',
             'Shortcuts: <span class="foot__letters"><kbd>C</kbd> challenges · <kbd>G</kbd> map · <kbd>T</kbd> timer · <kbd>D</kbd> theme · </span><kbd>←</kbd> <kbd>→</kbd> weeks'],
   fechar:['Fechar','Close'],
@@ -2487,7 +2487,21 @@ const TXT = {
   pagProx:['Próxima página','Next page'],
   lbAlt:['Página de prompt do Challenge 52','Challenge 52 prompt page'],
 };
+/* Onde o progresso está salvo, no rodapé: na conta quando ela sincroniza; neste navegador sem
+   conta, sem internet ou quando o envio falha. */
+function atualizarRodape(){
+  const el=$('#footSalvo'); if(!el) return;
+  const conta = typeof logado==='function' && logado();
+  const offline = (typeof navigator!=='undefined' && navigator.onLine===false) || (conta && sync.estado==='pendente');
+  el.textContent = !conta ? L('Progresso salvo neste navegador.','Progress saved in this browser.')
+    : offline ? L('Sem internet: progresso salvo neste navegador até a conexão voltar.','Offline: progress saved in this browser until you’re back online.')
+    : sync.estado==='erro' ? L('Progresso salvo neste navegador. A sincronização com a conta falhou.','Progress saved in this browser. Syncing with your account failed.')
+    : L('Progresso salvo na sua conta.','Progress saved to your account.');
+}
+addEventListener('online', atualizarRodape); addEventListener('offline', atualizarRodape);
+
 function traduzirEstatico(){
+  atualizarRodape();
   document.documentElement.lang = L('pt-BR','en');
   document.title = L('Challenge 52 · Diário de Treino','Challenge 52 · Training Log');
   const tx = k => TXT[k] ? L(TXT[k][0], TXT[k][1]) : null;
@@ -2503,6 +2517,7 @@ function trocarIdioma(novo){
   announce(L('Idioma: português','Language: English'));
 }
 function buildChrome(){
+  atualizarRodape();
   // toolbar (largura regular) e tab bar (compacta) — só um dos dois é exibido por vez,
   // então não há links duplicados na árvore de acessibilidade
   // trilho (largura média/expandida) e barra de navegação (compacta) do M3: ícone dentro do

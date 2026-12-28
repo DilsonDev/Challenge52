@@ -204,6 +204,7 @@ function marcarSync(estado, erro=''){
   sync = { estado, quando: estado==='ok' ? Date.now() : sync.quando, erro };
   const el = document.getElementById('syncStatus');
   if(el){ el.innerHTML = statusSyncHtml(); }
+  typeof atualizarRodape === 'function' && atualizarRodape();
 }
 function statusSyncHtml(){
   const hora = t => new Date(t).toLocaleTimeString(loc(), { hour:'2-digit', minute:'2-digit' });
