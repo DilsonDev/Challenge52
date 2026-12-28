@@ -36,7 +36,7 @@ function elementoFalso() {
   return proxy;
 }
 
-function criarApp(inicial = {}) {
+function criarApp(inicial = {}, { supabase, fetch } = {}) {
   const armazenamento = new Map(Object.entries(inicial));
   const localStorage = {
     getItem: k => (armazenamento.has(k) ? armazenamento.get(k) : null),
@@ -68,9 +68,12 @@ function criarApp(inicial = {}) {
     hidden: false,
   };
   ctx.window = ctx;
+  if (supabase) ctx.C52_SUPABASE = supabase;
+  if (fetch) ctx.fetch = fetch;
   vm.createContext(ctx);
   vm.runInContext(ler('data.js'), ctx, { filename: 'data.js' });
   vm.runInContext(ler('data-en.js'), ctx, { filename: 'data-en.js' });
+  vm.runInContext(ler('conta.js'), ctx, { filename: 'conta.js' });
   vm.runInContext(ler('app.js'), ctx, { filename: 'app.js' });
   // `const`/`let` do app ficam no escopo global do contexto, acessível por outro script nele
   const js = codigo => vm.runInContext(codigo, ctx);
@@ -439,6 +442,98 @@ test('idioma: inglês traduz rótulos e conteúdo; a escolha sobrevive à normal
   // toda semana e todo mês têm descrição em inglês
   assert.equal(js('WEEKS.filter(w=>!EN.weeks[w.n]).length'), 0);
   assert.equal(js('MONTHS.filter(m=>!EN.months[m.n]).length'), 0);
+});
+
+/* ═══════════════ conta e sincronização ═══════════════ */
+
+test('sincronização: só o desafio alterado ganha carimbo novo', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  js(`createChallenge({ name: 'Outro', level: 'LIGHT' })`);
+  const [a, b] = js('challengeList().map(c => c.id)');
+  js(`DB.challenges['${a}'].upd = 1; DB.challenges['${b}'].upd = 1; lembrarSalvo();`);
+  js(`DB.challenges['${b}'].counts['1:0'] = 5; save();`);
+  assert.equal(js(`DB.challenges['${a}'].upd`), 1);
+  assert.ok(js(`DB.challenges['${b}'].upd`) > 1);
+});
+
+test('sincronização: a versão mais recente de cada desafio vence; apagado não volta', () => {
+  const { js } = criarApp();
+  const c = (id, upd, n) => ({ id, name: id, level: 'STANDARD', counts: { '1:0': n }, upd });
+  const local  = { v: 2, active: 'a', theme: 'dark', challenges: { a: c('a', 100, 1), b: c('b', 300, 3), d: c('d', 50, 9) }, apagados: {} };
+  const remoto = { v: 2, active: 'b', theme: 'light', challenges: { a: c('a', 200, 2), b: c('b', 100, 1), x: c('x', 10, 7), d: c('d', 50, 9) },
+                   apagados: { d: 60 } };
+  const r = js(`mergeDB(${JSON.stringify(local)}, ${JSON.stringify(remoto)})`);
+  assert.equal(r.challenges.a.counts['1:0'], 2, 'a: conta mais recente');
+  assert.equal(r.challenges.b.counts['1:0'], 3, 'b: local mais recente');
+  assert.equal(r.challenges.x.counts['1:0'], 7, 'x: só na conta, entra');
+  assert.equal(r.challenges.d, undefined, 'd: apagado depois da última alteração');
+  assert.equal(r.theme, 'dark', 'preferência do aparelho');
+  assert.equal(r.active, 'a');
+  // desafio alterado DEPOIS de apagado em outro aparelho continua
+  const r2 = js(`mergeDB(${JSON.stringify({ ...local, challenges: { d: c('d', 90, 1) } })}, ${JSON.stringify(remoto)})`);
+  assert.equal(r2.challenges.d.counts['1:0'], 1);
+});
+
+test('sincronização: aparelho novo recebe desafios e preferências da conta', () => {
+  const { js } = criarApp();
+  const remoto = { v: 2, active: 'a', theme: 'dark', lang: 'en',
+    challenges: { a: { id: 'a', name: 'A', level: 'LIGHT', counts: { '1:0': 4 }, upd: 5 } } };
+  const r = js(`mergeDB(emptyDB(), ${JSON.stringify(remoto)})`);
+  assert.equal(r.active, 'a');
+  assert.equal(r.theme, 'dark');
+  assert.equal(r.lang, 'en');
+});
+
+test('sincronização: baixa, junta e envia para a conta (servidor simulado)', async () => {
+  let linha = { dados: { v: 2, active: 'r', challenges: {
+    r: { id: 'r', name: 'Do celular', level: 'STANDARD', counts: { '1:0': 12 }, upd: Date.now() + 1000 } } } };
+  const chamadas = [];
+  const fetch = async (url, op = {}) => {
+    chamadas.push(`${op.method || 'GET'} ${url.replace('https://x.supabase.co', '')}`);
+    const resp = (status, corpo) => ({ ok: status < 300, status, text: async () => corpo === undefined ? '' : JSON.stringify(corpo) });
+    if (url.includes('/auth/v1/token?grant_type=password'))
+      return resp(200, { access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: 'a@b.co' } });
+    if (url.includes('/rest/v1/progresso?select')) {
+      assert.equal(op.headers.Authorization, 'Bearer t');
+      return resp(200, linha ? [linha] : []);
+    }
+    if (url.endsWith('/rest/v1/progresso') && op.method === 'POST') {
+      const b = JSON.parse(op.body); assert.equal(b.user_id, 'u1'); linha = { dados: b.dados }; return resp(201);
+    }
+    return resp(404, { message: 'rota inesperada ' + url });
+  };
+  const { js } = criarApp({}, { supabase: { url: 'https://x.supabase.co/', key: 'pk' }, fetch });
+  // navegador vazio entra: recebe o desafio da conta sem perguntar nada
+  await js(`entrar('a@b.co', 'senha-de-teste')`);
+  assert.equal(js('logado()'), true);
+  assert.equal(js('S && S.name'), 'Do celular');
+  assert.equal(js('sync.estado'), 'ok');
+  // registra aqui e sincroniza: a conta recebe o registro
+  js(`S.counts['1:1'] = 3; save();`);
+  await js('sincronizar()');
+  assert.equal(linha.dados.challenges.r.counts['1:1'], 3);
+  assert.deepEqual(chamadas.filter(c => c.startsWith('POST /auth')), ['POST /auth/v1/token?grant_type=password']);
+});
+
+test('sincronização: sem internet fica pendente e não perde nada', async () => {
+  const fetch = async () => { throw new TypeError('Failed to fetch'); };
+  const { js } = criarApp({ 'c52.auth': JSON.stringify({ access_token: 't', refresh_token: 'r',
+    expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.co' } }) },
+    { supabase: { url: 'https://x.supabase.co', key: 'pk' }, fetch });
+  comDesafio(js);
+  js(`S.counts['1:0'] = 2; save();`);
+  await js('sincronizar()');
+  assert.equal(js('sync.estado'), 'pendente');
+  assert.equal(js(`S.counts['1:0']`), 2);
+  assert.equal(js('logado()'), true, 'sem internet não derruba a sessão');
+});
+
+test('sincronização: sem config.js preenchido, nada de conta', () => {
+  const { js } = criarApp();
+  assert.equal(js('contaAtiva()'), false);
+  assert.equal(js('cardConta()'), '');
+  assert.equal(js('contaInicial()'), '');
 });
 
 test('CSS: toda var(--x) usada está definida', () => {

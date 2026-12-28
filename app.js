@@ -144,6 +144,14 @@ const ICONS = {
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   reset:'<path d="M5.5 8.5A7.5 7.5 0 1 1 4.5 12"/><path d="M5 4v4.5h4.5"/>',
   translate:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/>',
+  conta:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/>',
+  nuvemOk:'<path d="M7 18h10.5a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18Z"/><path d="m9.5 13.5 2 2 3.5-3.5"/>',
+  nuvemOff:'<path d="M7 18h10.5a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18Z"/><path d="M4 4l16 16"/>',
+  sync:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
+  sair:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m15 16 4-4-4-4"/><path d="M19 12H9"/>',
+  olho:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  olhoOff:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
 };
 /* Ícones: Material Symbols Rounded (a família de ícones do Material 3), subconjunto carregado
    do Google Fonts no index.html. O SVG de antes vai junto, escondido, como reserva: sem
@@ -156,6 +164,8 @@ const MS = {
   flame:'local_fire_department', download:'download', upload:'upload', trash:'delete',
   target:'adjust', image:'image', calendar:'calendar_month', pencil:'edit', chart:'bar_chart',
   arrow:'arrow_forward', down:'expand_more', undo:'undo', reset:'restart_alt', translate:'language',
+  conta:'account_circle', nuvemOk:'cloud_done', nuvemOff:'cloud_off', sync:'sync', sair:'logout',
+  olho:'visibility', olhoOff:'visibility_off', mail:'mail',
 };
 const ic = (n, s=20) => `<span class="ic" style="--ic:${s}px" aria-hidden="true"><i class="ms">${MS[n]||''}</i><svg
   width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
@@ -178,7 +188,7 @@ const newChallenge = (name='Challenge 52', level='STANDARD', startDate='') => ({
   name, level, startDate, createdAt:today(), ord:Date.now(),
   counts:{}, log:{}, notes:{}, badges:{}, timerUses:0, spins:0
 });
-const emptyDB = () => ({ v:2, active:'', theme:'', lang:'', sound:true, keys:true, challenges:{} });
+const emptyDB = () => ({ v:2, active:'', theme:'', lang:'', sound:true, keys:true, challenges:{}, apagados:{} });
 
 /* ── Normalização ──
    Todo dado que entra (localStorage, migração, importação) passa por aqui. Um desafio
@@ -218,6 +228,8 @@ function normChallenge(c, idFallback){
     ord:       Number.isFinite(c.ord) ? c.ord : 0,
     counts, log, notes:strings(c.notes), badges:strings(c.badges),
     timerUses: toCount(c.timerUses), spins: toCount(c.spins),
+    // última alteração (ms). Na sincronização, a versão mais recente de cada desafio vence.
+    upd:       Number.isFinite(c.upd) && c.upd>0 ? c.upd : 0,
   };
 }
 function normDB(raw){
@@ -226,6 +238,9 @@ function normDB(raw){
   db.sound = raw.sound!==false;
   db.keys  = raw.keys!==false;
   db.lang  = raw.lang==='pt'||raw.lang==='en' ? raw.lang : '';
+  // desafios apagados (id → quando), para outro aparelho não trazê-los de volta
+  for(const [id,t] of Object.entries(plain(raw.apagados)))
+    if(ID_RE.test(id) && Number.isFinite(t) && t>0) db.apagados[id]=t;
   const idPorOrigem=Object.create(null);    // chave ou id original → id final (sem protótipo)
   for(const [id,c] of Object.entries(plain(raw.challenges))){
     if(!c || typeof c!=='object' || Array.isArray(c)) continue;
@@ -245,9 +260,12 @@ function normDB(raw){
    Antes o erro era engolido e a pessoa achava que tinha salvado. Declarada antes do load():
    a migração chama save() já aqui, e a variável ainda inexistente derrubava o app. */
 let avisouFalhaSalvar=false;
+let ultimoSalvo=new Map();                   // id → JSON do desafio (sem upd) na última gravação
+const semUpd = c => { const {upd, ...resto}=c; return JSON.stringify(resto); };
 let DB = load();
 let S  = null;
 syncS();
+lembrarSalvo();                              // o que veio do disco não conta como alteração
 if(DB.migrated){ delete DB.migrated; save(); }   // grava o formato novo já no primeiro carregamento
 /* Avisa depois que a interface existir (toast() mora mais abaixo). */
 if(DB.corrompido){ delete DB.corrompido;
@@ -286,8 +304,27 @@ function load(){
   }catch(e){}
   return emptyDB();
 }
-function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(DB)); avisouFalhaSalvar=false; return true; }
+/* Marca `upd` nos desafios que mudaram desde a última gravação. Comparar o conteúdo aqui, num
+   ponto só, evita espalhar "marcar alterado" por cada clique, nota e reset do app. */
+function lembrarSalvo(){ ultimoSalvo=new Map(Object.values(DB.challenges).map(c=>[c.id, semUpd(c)])); }
+function marcarAlterados(){
+  const agora=Date.now(), vistos=new Map();
+  for(const c of Object.values(DB.challenges)){
+    const j=semUpd(c);
+    if(ultimoSalvo.get(c.id)!==j) c.upd=Math.max(agora, (c.upd||0)+1);
+    vistos.set(c.id, j);
+  }
+  ultimoSalvo=vistos;
+}
+/* `opts.marcar:false` grava sem carimbar (dados vindos da sincronização já têm o upd certo);
+   `opts.sync:false` não agenda envio para a conta. */
+function save(opts={}){
+  if(opts.marcar!==false) marcarAlterados();
+  try{
+    localStorage.setItem(KEY, JSON.stringify(DB)); avisouFalhaSalvar=false;
+    if(opts.sync!==false && typeof agendarEnvio==='function') agendarEnvio();
+    return true;
+  }
   catch(e){
     if(!avisouFalhaSalvar){
       avisouFalhaSalvar=true;
@@ -304,6 +341,28 @@ function save(){
 function withChallenge(c, fn){
   const prev=S; S=c;
   try{ return fn(); } finally{ S=prev; }
+}
+
+/* Junta o estado deste navegador com o da conta. Cada desafio vem inteiro do lado em que foi
+   alterado por último (upd); um desafio apagado depois da última alteração fica apagado.
+   Preferências (tema, idioma, sons, atalhos) e o desafio aberto são deste aparelho; num
+   aparelho novo, sem desafios nem preferências, vêm da conta. Limite conhecido: o mesmo desafio
+   alterado em dois aparelhos sem internet fica com a versão mais recente, inteira. */
+function mergeDB(local, remoto){
+  const A=normDB(local), B=normDB(remoto), out=emptyDB();
+  const novo = !Object.keys(A.challenges).length && !A.theme && !A.lang;
+  const base = novo ? B : A;
+  for(const k of ['theme','lang','sound','keys']) out[k]=base[k];
+  out.apagados={...B.apagados};
+  for(const [id,t] of Object.entries(A.apagados)) out.apagados[id]=Math.max(t, out.apagados[id]||0);
+  for(const id of new Set([...Object.keys(A.challenges), ...Object.keys(B.challenges)])){
+    const a=A.challenges[id], b=B.challenges[id];
+    const c = !a ? b : !b ? a : (b.upd>a.upd ? b : a);
+    if(out.apagados[id] && out.apagados[id]>=c.upd) continue;
+    out.challenges[id]=c;
+  }
+  out.active = temDesafio(out, base.active) ? base.active : '';
+  return out;
 }
 
 const challengeList = () => Object.values(DB.challenges)   // ordem de criação
@@ -330,6 +389,7 @@ function deleteChallenge(id){
   if(!temDesafio(DB,id)) return;
   const c=DB.challenges[id];
   delete DB.challenges[id];
+  DB.apagados[id]=Date.now();
   if(DB.active===id) DB.active=Object.keys(DB.challenges)[0]||'';
   save(); syncS();
   toast(L('Desafio apagado','Challenge deleted'), c.name);
@@ -745,12 +805,14 @@ function viewEmpty(){
     </div>
     <div class="actions actions--cta" style="margin-top:26px">
       ${antigos?`<button class="btn btn--neutral btn--lg" id="emptyOpen">${ic('layers')} ${L('Meus desafios','My challenges')}</button>`:''}
+      ${typeof contaInicial==='function' ? contaInicial() : ''}
       <button class="btn btn--neutral btn--lg" id="emptyImport">${ic('upload')} ${L('Importar progresso','Import progress')}</button>
       <button class="btn btn--lg" id="startBtn">${ic('plus')} ${L('Começar o desafio','Start the challenge')}</button>
     </div>
     <p class="t-sm caption empty-import__dica">${L(`Já usa o app em outro navegador ou computador? Lá, vá em
       Ajustes → Exportar e importe o arquivo aqui.`,
       `Already using the app in another browser or computer? There, go to Settings → Export and import the file here.`)}</p>
+    ${typeof contaInicialNota==='function' ? contaInicialNota() : ''}
   </div></section>
 
   <div class="grid-half">
@@ -778,6 +840,7 @@ function bindEmpty(){
   const b=$('#startBtn'); b && b.addEventListener('click',openOnboard);
   const o=$('#emptyOpen'); o && o.addEventListener('click',openChallenges);
   const im=$('#emptyImport'); im && im.addEventListener('click',escolherImportacao);
+  typeof ligarContaInicial==='function' && ligarContaInicial();
 }
 
 /* ═══════════════════ onboarding ═══════════════════ */
@@ -1758,6 +1821,8 @@ function viewAjustes(){
     </section>
   </div>
 
+  ${typeof cardConta==='function' ? cardConta() : ''}
+
   <section class="rv">
     <h2 class="eyebrow" style="margin:0 0 8px 18px">${L('Preferências','Preferences')}</h2>
     <div class="list">
@@ -2161,6 +2226,10 @@ async function importarObjeto(o, confirmar=confirmarImportacao){
       if(!await confirmar({novos, atuais})) return false;
       exportarDB('backup-antes-de-importar');
     }
+    // os desafios substituídos contam como apagados: a sincronização não os traz de volta
+    const agora=Date.now();
+    for(const id of Object.keys(DB.challenges)) if(!temDesafio(novoDB,id)) novoDB.apagados[id]=agora;
+    for(const [id,t] of Object.entries(DB.apagados)) novoDB.apagados[id]=Math.max(t, novoDB.apagados[id]||0);
     DB=novoDB;
     if(!temDesafio(DB, DB.active)) DB.active=Object.keys(DB.challenges)[0]||'';
     return true;
@@ -2212,6 +2281,7 @@ function escolherImportacao(){
 }
 
 function bindAjustes(){
+  typeof ligarCardConta==='function' && ligarCardConta();
   const host=$('#ajChList'); host && paintChallenges(host);
   $('#newChallengeBtn') && $('#newChallengeBtn').addEventListener('click',openOnboard);
   const rn=$('#chRename'), dono=S; let rtmr;   // o nome é do desafio aberto ao digitar
@@ -2445,6 +2515,7 @@ function buildChrome(){
   $('#timerX').innerHTML = ic('x',18);
   $('#lbX').innerHTML = ic('x',20);
   $('#heatX').innerHTML = ic('x',18);
+  $('#contaX') && ($('#contaX').innerHTML = ic('x',18));
   $('#lbPrev').innerHTML = ic('left',24);
   $('#lbNext').innerHTML = ic('right',24);
 }
@@ -2539,4 +2610,6 @@ document.addEventListener('pointerdown',ev=>{
     ['pointerup','pointercancel','pointerleave'].forEach(t=>el.removeEventListener(t,soltar)); };
   ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,soltar));
 }, {passive:true});
-traduzirEstatico(); buildChrome(); applyTheme(); route(); checkBadges(true);
+traduzirEstatico();
+typeof contaInicio==='function' && contaInicio();   // antes da rota: trata o retorno dos links de e-mail
+buildChrome(); applyTheme(); route(); checkBadges(true);

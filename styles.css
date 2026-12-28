@@ -818,6 +818,29 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
 #btnChallenges{min-width:0}
 /* o nome encolhe com a tela: com largura fixa, um nome longo empurrava o tema para fora */
 #btnChallenges>span:not(.ic){max-width:min(150px, calc(100vw - 280px)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* ── conta ── */
+.linkbtn{border:0; background:none; padding:0; font:inherit; color:var(--primary); font-weight:600;
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer; border-radius:var(--shape-xs)}
+.linkbtn:hover{text-decoration-thickness:2px}
+.conta__form{display:flex; flex-direction:column; gap:16px}
+.conta__form .field{margin:0}
+.senha{position:relative}
+.senha .input{padding-right:52px}
+.senha__ver{position:absolute; right:4px; top:50%; transform:translateY(-50%)}
+.conta__erro{margin:0; color:var(--error); font:var(--body-m); min-height:0}
+.conta__erro:empty{display:none}
+.input[aria-invalid="true"]{border-color:var(--error); box-shadow:inset 0 0 0 1px var(--error)}
+.conta__ok{width:100%; justify-content:center}
+.conta__links{display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin:0;
+  color:var(--on-surface-variant)}
+.conta__links:empty{display:none}
+.conta__aviso{display:flex; flex-direction:column; gap:12px; align-items:flex-start; color:var(--on-surface)}
+.conta__aviso>.ic{color:var(--primary)}
+.conta__acoes{justify-content:flex-end; margin-top:20px}
+.conta__status{display:flex; align-items:center; gap:6px; margin:6px 0 0}
+.conta__nota{margin:10px 0 0; text-align:right}
+@media (max-width:833px){ .conta__nota{text-align:left} }
+
 /* idioma: ícone + código do idioma atual (PT/EN), compacto em todas as larguras */
 #btnLang{gap:6px; padding:0 12px 0 10px; border-color:transparent; font-variant-numeric:tabular-nums}
 /* no celular só o código: o ícone tirava largura do nome do desafio */

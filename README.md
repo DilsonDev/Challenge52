@@ -185,6 +185,9 @@ styles.css    tokens do M3 (cor, tipo, forma, estado, movimento), componentes, c
 app.js        desafios, onboarding, progresso, XP, conquistas, cronômetro, roteamento
 data.js       12 meses, 52 semanas, exercícios e metas — gerado do PDF, não editar à mão
 data-en.js    descrições de meses e semanas em inglês e correções de títulos
+config.js     endereço e chave pública do projeto no Supabase (vazios = app sem conta)
+conta.js      login por e-mail e senha e sincronização com o Supabase
+supabase/     schema.sql — tabela, regras de acesso (RLS) e função de apagar conta
 prompts/      131 páginas originais de prompt e exemplos (w01_1.jpg … w52_2.jpg), usadas no visor
 prompts/thumbs/     miniaturas de 320px (31 KB em média, contra 101 KB do original)
 prompts/thumbs640/  miniaturas de 640px (73 KB) — a grade usa `srcset` e o navegador escolhe pela
@@ -208,16 +211,18 @@ cd challenge52 && node --test tests/*.test.mjs
 Carregam `data.js` e `app.js` num `vm` do Node com um DOM falso e cobrem: integridade dos dados
 (totais 5.671 / 2.871 / 1.456 / 677, imagens e miniaturas), XP e patente (um degrau por mês),
 sequência de dias, cronograma, limite de registro, Desfazer, impacto da troca de nível, normalização
-de estado corrompido, importação, idioma (troca, rótulos e preferência salva) e variáveis CSS sem
-definição. Precisa de Node 20 ou mais novo.
+de estado corrompido, importação, idioma (troca, rótulos e preferência salva), sincronização
+(junção de dois aparelhos, desafio apagado, servidor simulado, falta de internet) e variáveis CSS
+sem definição. Precisa de Node 20 ou mais novo.
 
 ## Dados
 
 Tudo fica no `localStorage` deste navegador, chave `c52.db.v2`, no formato:
 
 ```js
-{ v:2, active:'<id>', theme:'light|dark', sound:true, keys:true,
-  challenges:{ '<id>': { name, level, startDate, counts, log, notes, badges, timerUses, spins } } }
+{ v:2, active:'<id>', theme:'light|dark', lang:'pt|en', sound:true, keys:true,
+  challenges:{ '<id>': { name, level, startDate, counts, log, notes, badges, timerUses, spins, upd } },
+  apagados:{ '<id>': <quando foi apagado, ms> } }
 ```
 
 Ao carregar, o estado passa por `normDB()`: contadores fora do formato, semanas ou exercícios
@@ -225,9 +230,39 @@ inexistentes, datas inválidas e níveis desconhecidos são descartados ou corri
 derrubar o app. Se o navegador recusar a gravação (cota cheia, modo privado restrito), um aviso
 pede para exportar os dados.
 
-Não há servidor nem conta. **Ajustes → Exportar** grava todos os desafios num arquivo; **Importar**
+**Ajustes → Exportar** grava todos os desafios num arquivo; **Importar**
 aceita esse arquivo (substitui tudo, depois de baixar um backup do que havia) ou um export antigo
 de desafio único (entra como novo desafio).
+
+## Conta e sincronização (opcional)
+
+Com `config.js` preenchido, aparece **Entrar** na tela inicial e o card **Conta** em Ajustes.
+Login por e-mail e senha no Supabase Auth; o progresso inteiro fica numa linha da tabela
+`progresso`, uma por usuário. As regras de RLS deixam cada pessoa ler e gravar só a própria linha.
+O app fala direto com a API REST do Supabase, sem SDK.
+
+- O `localStorage` continua sendo a cópia local: o app funciona sem internet e envia quando ela
+  volta. Cada gravação agenda um envio (2,5 s depois da última mudança).
+- Sincronizar = baixar a versão da conta, juntar com a local (`mergeDB`) e enviar o resultado.
+  Cada desafio vem inteiro do lado em que foi alterado por último (`upd`). Desafio apagado
+  (`apagados`) não volta, a menos que tenha sido alterado depois. Tema, idioma, sons e atalhos
+  são de cada aparelho.
+- Limite: o mesmo desafio alterado em dois aparelhos sem internet fica com a versão mais
+  recente, inteira; os registros da outra não são somados.
+- Primeiro login num navegador que já tem desafios: o app pergunta se junta à conta. Não juntar
+  baixa um backup antes de limpar.
+- **Sair** deixa o navegador vazio (os desafios ficam na conta). **Apagar conta** apaga o usuário
+  e a linha dele; os desafios do navegador ficam.
+
+### Configurar
+
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. **SQL Editor** → cole e rode `supabase/schema.sql`.
+3. **Authentication → URL Configuration**: em *Site URL*, o endereço publicado
+   (`https://dilsondev.github.io/Challenge52/`); em *Redirect URLs*, ele e o endereço local de
+   teste. Os links de confirmação e de nova senha voltam para esses endereços.
+4. **Project Settings → API**: copie o *Project URL* e a chave *publishable* (ou *anon public*)
+   para `config.js`. Nunca a *secret* / *service_role*.
 Quem já usava a versão de estado único (`c52.state.v1`) é migrado automaticamente no primeiro
 carregamento, virando um desafio chamado "Meu Challenge 52".
 
