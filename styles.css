@@ -573,6 +573,7 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 /* ══════════════════ exercícios ══════════════════ */
 .ex{padding:20px; background:var(--surface-container); border-radius:var(--shape-l);
   transition:background-color var(--spring-d) var(--effects)}
+@media (max-width:833px){ .ex{padding:16px} }
 .ex--full{background:var(--success-container)}
 .ex--full .caption{color:var(--on-success-container)}
 .ex__count{font:500 32px/40px var(--font); color:var(--on-surface); font-variant-numeric:tabular-nums;
