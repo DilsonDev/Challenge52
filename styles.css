@@ -364,6 +364,7 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .card--hero{background:var(--primary-container); color:var(--on-primary-container);
   border-radius:var(--shape-xl)}
 .card--hero .card__body{padding:28px}
+@media (max-width:833px){ .card--hero .card__body{padding:16px} }
 .card--hero .lede{color:var(--on-primary-container)}
 .card--hero .ring .bg{stroke:color-mix(in srgb,var(--on-primary-container) 14%,transparent)}
 .card--hero .ring__pct{color:var(--on-primary-container)}
