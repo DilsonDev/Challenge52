@@ -61,6 +61,18 @@ cd challenge52 && python3 -m http.server 8765
 
 Depois abra `http://localhost:8765`.
 
+## Idiomas
+
+Português e inglês. Sem escolha salva, o app segue o idioma do navegador (`pt*` abre em português,
+qualquer outro em inglês). A troca fica no botão **PT/EN** da barra superior e em **Ajustes →
+Idioma**, e vale para a interface, as datas e números (`pt-BR` / `en-US`) e o conteúdo das semanas.
+
+- Os textos ficam lado a lado no código: `L('texto em português', 'text in English')`.
+- As descrições de meses e semanas em inglês estão em `data-en.js`, traduzidas do `data.js`. O mesmo
+  arquivo corrige cinco títulos em inglês que vieram com erro no material (ex.: semana 1, "Boxes and
+  cylinder" → "Boxes and cylinders").
+- As páginas de prompt são as originais, em inglês, nos dois idiomas.
+
 ## O que tem
 
 | Tela | Para quê |
@@ -172,6 +184,7 @@ index.html    estrutura, toolbar, tab bar e sheets
 styles.css    tokens do M3 (cor, tipo, forma, estado, movimento), componentes, claro/escuro
 app.js        desafios, onboarding, progresso, XP, conquistas, cronômetro, roteamento
 data.js       12 meses, 52 semanas, exercícios e metas — gerado do PDF, não editar à mão
+data-en.js    descrições de meses e semanas em inglês e correções de títulos
 prompts/      131 páginas originais de prompt e exemplos (w01_1.jpg … w52_2.jpg), usadas no visor
 prompts/thumbs/     miniaturas de 320px (31 KB em média, contra 101 KB do original)
 prompts/thumbs640/  miniaturas de 640px (73 KB) — a grade usa `srcset` e o navegador escolhe pela
@@ -195,7 +208,8 @@ cd challenge52 && node --test tests/*.test.mjs
 Carregam `data.js` e `app.js` num `vm` do Node com um DOM falso e cobrem: integridade dos dados
 (totais 5.671 / 2.871 / 1.456 / 677, imagens e miniaturas), XP e patente (um degrau por mês),
 sequência de dias, cronograma, limite de registro, Desfazer, impacto da troca de nível, normalização
-de estado corrompido, importação e variáveis CSS sem definição. Precisa de Node 20 ou mais novo.
+de estado corrompido, importação, idioma (troca, rótulos e preferência salva) e variáveis CSS sem
+definição. Precisa de Node 20 ou mais novo.
 
 ## Dados
 

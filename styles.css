@@ -817,7 +817,15 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
 .chrow__ring>span{position:absolute; font:var(--label-s); color:inherit; font-variant-numeric:tabular-nums}
 #btnChallenges{min-width:0}
 /* o nome encolhe com a tela: com largura fixa, um nome longo empurrava o tema para fora */
-#btnChallenges>span:not(.ic){max-width:min(150px, calc(100vw - 250px)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#btnChallenges>span:not(.ic){max-width:min(150px, calc(100vw - 280px)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* idioma: ícone + código do idioma atual (PT/EN), compacto em todas as larguras */
+#btnLang{gap:6px; padding:0 12px 0 10px; border-color:transparent; font-variant-numeric:tabular-nums}
+/* no celular só o código: o ícone tirava largura do nome do desafio */
+@media (max-width:599px){ #btnLang{width:40px; padding:0; justify-content:center} #btnLang>.ic{display:none} }
+/* Ajustes → Idioma: o seletor desce para a linha de baixo quando falta largura */
+.list__row--lang{flex-wrap:wrap; row-gap:10px}
+.list__row--lang>div:nth-child(2){flex:1 1 180px}
+@media (max-width:599px){ .list__row--lang .segmented{width:100%; margin-left:0} }
 body.no-challenge .nav,body.no-challenge #btnChallenges,body.no-challenge #btnTimer{display:none}
 body.no-challenge .tools{margin-left:auto}
 body.no-challenge .foot__keys{display:none}

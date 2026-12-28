@@ -17,23 +17,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&icon_names=add,adjust,arrow_forward,bar_chart,calendar_month,casino,check,chevron_left,chevron_right,close,dark_mode,dashboard,delete,download,edit,expand_more,image,light_mode,local_fire_department,map,menu_book,remove,restart_alt,stacks,timer,trophy,tune,undo,upload&display=block">
-<link rel="stylesheet" href="styles.css?v=72">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&icon_names=add,adjust,arrow_forward,bar_chart,calendar_month,casino,check,chevron_left,chevron_right,close,dark_mode,dashboard,delete,download,edit,expand_more,image,language,light_mode,local_fire_department,map,menu_book,remove,restart_alt,stacks,timer,trophy,tune,undo,upload&display=block">
+<link rel="stylesheet" href="styles.css?v=74">
 </head>
 <body>
 
-<a class="skip" href="#app">Pular para o conteúdo</a>
+<a class="skip" href="#app" data-t="skip">Pular para o conteúdo</a>
 
 <header class="topbar">
   <a class="brand" href="#/painel">
     <span class="brand__mark">C52</span>
-    <span class="brand__txt"><b>Challenge 52</b><span>Diário de treino</span></span>
+    <span class="brand__txt"><b>Challenge 52</b><span data-t="brandSub">Diário de treino</span></span>
   </a>
   <nav class="nav" id="nav"></nav>
   <div class="tools">
-    <button class="btn btn--neutral" id="btnChallenges" title="Meus desafios (C)"></button>
+    <button class="btn btn--neutral" id="btnChallenges" data-t-title="chTitle" title="Meus desafios (C)"></button>
     <button class="btn btn--neutral" id="btnTimer" title="Cronômetro (T)"></button>
-    <button class="btn btn--neutral btn--icon" id="btnTheme" title="Tema claro/escuro (D)" aria-label="Alternar tema"></button>
+    <button class="btn btn--neutral btn--lang" id="btnLang"></button>
+    <button class="btn btn--neutral btn--icon" id="btnTheme" data-t-title="themeTitle" data-t-aria="themeAria" title="Tema claro/escuro (D)" aria-label="Alternar tema"></button>
   </div>
 </header>
 
@@ -42,11 +43,11 @@
 <!-- região de status enxuta: só o que muda pontualmente é anunciado -->
 <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
 
-<nav class="tabbar" id="tabbar" aria-label="Seções"></nav>
+<nav class="tabbar" id="tabbar" data-t-aria="secoes" aria-label="Seções"></nav>
 
 <footer class="foot">
-  <span>Material: <strong>Challenge 52 — Guia + Lista de Prompts</strong>. Progresso salvo neste navegador.</span>
-  <span class="foot__keys">Atalhos: <span class="foot__letters"><kbd>C</kbd> desafios · <kbd>G</kbd> mapa · <kbd>T</kbd> timer · <kbd>D</kbd> tema · </span><kbd>←</kbd> <kbd>→</kbd> semanas</span>
+  <span data-t="footMat">Material: <strong>Challenge 52 — Guia + Lista de Prompts</strong>. Progresso salvo neste navegador.</span>
+  <span class="foot__keys" data-t="footKeys">Atalhos: <span class="foot__letters"><kbd>C</kbd> desafios · <kbd>G</kbd> mapa · <kbd>T</kbd> timer · <kbd>D</kbd> tema · </span><kbd>←</kbd> <kbd>→</kbd> semanas</span>
 </footer>
 
 <!-- ── onboarding: começar um desafio ── -->
@@ -57,7 +58,7 @@
         <p class="eyebrow" id="obStep">Passo 1 de 3</p>
         <h2 class="h-xs" id="obTitle">Dê um nome ao desafio</h2>
       </div>
-      <button class="iconbtn" data-close id="obX" aria-label="Fechar"></button>
+      <button class="iconbtn" data-close id="obX" data-t-aria="fechar" aria-label="Fechar"></button>
     </div>
     <div style="padding:14px 24px 0"><div class="track track--sm"><div class="fill" id="obBar" style="width:33%"></div></div></div>
     <div class="modal__body" id="obBody"></div>
@@ -70,16 +71,16 @@
 
 <!-- ── meus desafios ── -->
 <div class="modal" id="challengesModal" hidden>
-  <div class="modal__box modal__box--wide" role="dialog" aria-modal="true" aria-label="Meus desafios">
+  <div class="modal__box modal__box--wide" role="dialog" aria-modal="true" data-t-aria="meusDesafios" aria-label="Meus desafios">
     <div class="modal__head">
       <div>
-        <h2 class="h-xs">Meus desafios</h2>
-        <p class="t-sm caption" style="margin:2px 0 0">Alterne entre eles, crie ou apague</p>
+        <h2 class="h-xs" data-t="meusDesafios">Meus desafios</h2>
+        <p class="t-sm caption" style="margin:2px 0 0" data-t="chSub">Alterne entre eles, crie ou apague</p>
       </div>
-      <button class="iconbtn" data-close id="chX" aria-label="Fechar"></button>
+      <button class="iconbtn" data-close id="chX" data-t-aria="fechar" aria-label="Fechar"></button>
     </div>
     <div class="modal__body" id="chList"></div>
-    <div class="modal__foot"><button class="btn" id="chNew">Novo desafio</button></div>
+    <div class="modal__foot"><button class="btn" id="chNew" data-t="novoDesafio">Novo desafio</button></div>
   </div>
 </div>
 
@@ -88,10 +89,10 @@
   <div class="modal__box modal__box--xl" role="dialog" aria-modal="true" aria-labelledby="heatTitle">
     <div class="modal__head">
       <div>
-        <h2 class="h-xs" id="heatTitle">Atividade</h2>
-        <p class="t-sm caption" style="margin:2px 0 0">Últimos 6 meses, dia a dia</p>
+        <h2 class="h-xs" id="heatTitle" data-t="atividade">Atividade</h2>
+        <p class="t-sm caption" style="margin:2px 0 0" data-t="heatSub">Últimos 6 meses, dia a dia</p>
       </div>
-      <button class="iconbtn" data-close id="heatX" aria-label="Fechar"></button>
+      <button class="iconbtn" data-close id="heatX" data-t-aria="fechar" aria-label="Fechar"></button>
     </div>
     <div class="modal__body" id="heatBody"></div>
   </div>
@@ -99,13 +100,13 @@
 
 <!-- ── cronômetro ── -->
 <div class="modal" id="timerModal" hidden>
-  <div class="modal__box" role="dialog" aria-modal="true" aria-label="Cronômetro de gesto">
+  <div class="modal__box" role="dialog" aria-modal="true" data-t-aria="timerAria" aria-label="Cronômetro de gesto">
     <div class="modal__head">
       <div>
-        <h2 class="h-xs">Cronômetro</h2>
-        <p class="t-sm caption" style="margin:2px 0 0">Para estudos de gesto com tempo limitado</p>
+        <h2 class="h-xs" data-t="cronometro">Cronômetro</h2>
+        <p class="t-sm caption" style="margin:2px 0 0" data-t="timerSub">Para estudos de gesto com tempo limitado</p>
       </div>
-      <button class="iconbtn" data-close aria-label="Fechar" id="timerX"></button>
+      <button class="iconbtn" data-close data-t-aria="fechar" aria-label="Fechar" id="timerX"></button>
     </div>
     <div class="modal__body">
       <div class="clockwrap">
@@ -116,7 +117,7 @@
         </svg>
         <p class="clock" id="timerClock">00:30</p>
       </div>
-      <div class="segmented segmented--fill" id="timerPresets" style="margin:18px 0 16px" role="radiogroup" aria-label="Duração">
+      <div class="segmented segmented--fill" id="timerPresets" style="margin:18px 0 16px" role="radiogroup" data-t-aria="duracao" aria-label="Duração">
         <button data-s="30" role="radio" aria-checked="false">30s</button>
         <button data-s="60" role="radio" aria-checked="false">1&nbsp;min</button>
         <button data-s="120" role="radio" aria-checked="false">2&nbsp;min</button>
@@ -125,19 +126,19 @@
         <button data-s="1500" role="radio" aria-checked="false">25&nbsp;min</button>
       </div>
       <div class="field" id="timerTargetWrap" hidden style="margin-bottom:14px">
-        <label for="timerTarget">Contar no exercício</label>
+        <label for="timerTarget" data-t="contarEx">Contar no exercício</label>
         <select class="input" id="timerTarget"></select>
-        <span class="hint">Ao zerar, o app soma +1 automaticamente e apita.</span>
+        <span class="hint" data-t="timerHint">Ao zerar, o app soma +1 automaticamente e apita.</span>
       </div>
       <p class="t-sm caption" id="timerAlvoNota" hidden style="margin:0 0 14px"></p>
       <div class="list"><div class="list__row">
-        <span>Repetir em loop</span>
+        <span data-t="loop">Repetir em loop</span>
         <label class="switch list__val"><input type="checkbox" id="timerLoop"
-          aria-label="Repetir em loop"><span class="switch__track"></span></label>
+          data-t-aria="loop" aria-label="Repetir em loop"><span class="switch__track"></span></label>
       </div></div>
     </div>
     <div class="modal__foot">
-      <button class="btn btn--ghost" id="timerReset">Zerar</button>
+      <button class="btn btn--ghost" id="timerReset" data-t="zerar">Zerar</button>
       <button class="btn" id="timerStart">Iniciar</button>
     </div>
   </div>
@@ -145,10 +146,10 @@
 
 <!-- ── visor de prompts ── -->
 <div class="modal lb" id="lightbox" hidden>
-  <button class="iconbtn lb__x" data-close aria-label="Fechar" id="lbX"></button>
-  <button class="lb__nav lb__nav--prev" id="lbPrev" aria-label="Página anterior"></button>
-  <img class="lb__img" id="lbImg" alt="Página de prompt do Challenge 52">
-  <button class="lb__nav lb__nav--next" id="lbNext" aria-label="Próxima página"></button>
+  <button class="iconbtn lb__x" data-close data-t-aria="fechar" aria-label="Fechar" id="lbX"></button>
+  <button class="lb__nav lb__nav--prev" id="lbPrev" data-t-aria="pagAnt" aria-label="Página anterior"></button>
+  <img class="lb__img" id="lbImg" data-t-alt="lbAlt" alt="Página de prompt do Challenge 52">
+  <button class="lb__nav lb__nav--next" id="lbNext" data-t-aria="pagProx" aria-label="Próxima página"></button>
   <p class="lb__cap" id="lbCap"></p>
 </div>
 
@@ -171,6 +172,7 @@
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script src="data.js?v=40"></script>
-<script src="app.js?v=48"></script>
+<script src="data-en.js?v=1"></script>
+<script src="app.js?v=49"></script>
 </body>
 </html>

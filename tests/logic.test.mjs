@@ -70,6 +70,7 @@ function criarApp(inicial = {}) {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(ler('data.js'), ctx, { filename: 'data.js' });
+  vm.runInContext(ler('data-en.js'), ctx, { filename: 'data-en.js' });
   vm.runInContext(ler('app.js'), ctx, { filename: 'app.js' });
   // `const`/`let` do app ficam no escopo global do contexto, acessível por outro script nele
   const js = codigo => vm.runInContext(codigo, ctx);
@@ -420,6 +421,25 @@ test('texto do exercício: depois da meta mostra o extra, nunca "Faltam" negativ
 });
 
 /* ═══════════════ CSS ═══════════════ */
+
+test('idioma: inglês traduz rótulos e conteúdo; a escolha sobrevive à normalização', () => {
+  const { js } = criarApp();
+  comDesafio(js);
+  assert.equal(js('lang()'), 'pt');                        // sem navigator.language: português
+  assert.equal(js('exHint(40, 50)'), 'Faltam 10');
+  js(`DB.lang = 'en'`);
+  assert.equal(js('exHint(40, 50)'), '10 to go');
+  assert.equal(js('exHint(60, 50)'), 'Goal met · +10 extra');
+  assert.equal(js('rank().name'), 'Scribbler');
+  assert.equal(js('wTitle(week(1))'), 'Boxes and cylinders');   // título corrigido em data-en.js
+  assert.equal(js('exName(week(1).ex[0])'), 'Boxes');
+  assert.ok(js('wDesc(week(1))').startsWith('Drawing'), 'descrição da semana em inglês');
+  assert.equal(js(`normDB({ lang:'en', challenges:{} }).lang`), 'en');
+  assert.equal(js(`normDB({ lang:'fr', challenges:{} }).lang`), '');
+  // toda semana e todo mês têm descrição em inglês
+  assert.equal(js('WEEKS.filter(w=>!EN.weeks[w.n]).length'), 0);
+  assert.equal(js('MONTHS.filter(m=>!EN.months[m.n]).length'), 0);
+});
 
 test('CSS: toda var(--x) usada está definida', () => {
   const css = ler('styles.css');
