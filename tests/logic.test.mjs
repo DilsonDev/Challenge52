@@ -529,6 +529,16 @@ test('sincronização: sem internet fica pendente e não perde nada', async () =
   assert.equal(js('logado()'), true, 'sem internet não derruba a sessão');
 });
 
+test('conta obrigatória: novo usuário vai para criar conta; quem já tem desafio não', () => {
+  const { js } = criarApp({}, { supabase: { url: 'https://x.supabase.co', key: 'pk' }, fetch: async () => { throw new TypeError('x'); } });
+  assert.equal(js('exigirConta("comecar")'), true, 'sem conta e sem desafios: exige');
+  assert.equal(js('intencao()'), 'comecar');
+  comDesafio(js);
+  assert.equal(js('exigirConta("comecar")'), false, 'já tem desafio neste navegador');
+  const sem = criarApp().js;
+  assert.equal(sem('exigirConta("comecar")'), false, 'sem config.js, app continua sem conta');
+});
+
 test('sincronização: sem config.js preenchido, nada de conta', () => {
   const { js } = criarApp();
   assert.equal(js('contaAtiva()'), false);

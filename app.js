@@ -849,6 +849,7 @@ const OB_TITLES=()=>L(['Dê um nome ao desafio','Escolha o nível de compromisso
   ['Name your challenge','Choose your commitment level','When do you start?']);
 
 function openOnboard(){
+  if(typeof exigirConta==='function' && exigirConta('comecar')) return;   // novo usuário: conta antes
   ob={step:1, name:'Challenge 52'+(challengeList().length?' #'+(challengeList().length+1):''),
       level:'STANDARD', startDate:today()};
   paintOnboard();
@@ -2270,6 +2271,7 @@ function confirmarImportacao({novos, atuais}){
 /* Abre o seletor de arquivo e importa um backup gerado por "Exportar". Usado em Ajustes e na
    tela inicial (quem abre o app num navegador novo ainda não tem Ajustes). */
 function escolherImportacao(){
+  if(typeof exigirConta==='function' && exigirConta('importar')) return;
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
   inp.onchange=()=>{ const f=inp.files[0]; if(!f) return;
     const rd=new FileReader();

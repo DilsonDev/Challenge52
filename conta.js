@@ -238,6 +238,7 @@ function contaInicio(){
         toast(L('E-mail confirmado','Email confirmed'), L('Conectado como ','Signed in as ') + sessao.user.email, 'nuvemOk');
         await primeiraSincronizacao().catch(()=>{});
         aoMudarConta();
+        executarIntencao();
       })();
     }
   } else if(sessao){
@@ -376,6 +377,32 @@ function abrirConta(modo = 'entrar', email){
 function sairDaPaginaConta(){
   contaInfo = null; buildChrome();
   if(location.hash === '#/painel') route(); else location.hash = '#/painel';
+  executarIntencao();
+}
+
+/* ── conta obrigatória para quem começa agora ──
+   Começar o desafio (ou importar) num navegador sem desafios exige conta. Quem já tem
+   desafios neste navegador continua usando sem conta. A intenção fica guardada para seguir
+   depois do login, inclusive quando ele termina pelo link de confirmação do e-mail. */
+const INTENCAO = 'c52.depois';
+function intencao(){
+  try{ const i = JSON.parse(localStorage.getItem(INTENCAO));
+    return i && Date.now() - i.t < 864e5 ? i.acao : ''; }   // vale por 1 dia
+  catch(e){ return ''; }
+}
+function exigirConta(acao){
+  if(!contaAtiva() || logado() || Object.keys(DB.challenges).length) return false;
+  try{ localStorage.setItem(INTENCAO, JSON.stringify({ acao, t: Date.now() })); }catch(e){}
+  abrirConta('criar');
+  return true;
+}
+function executarIntencao(){
+  const acao = intencao();
+  try{ localStorage.removeItem(INTENCAO); }catch(e){}
+  // a conta pode já ter desafios: aí não há o que começar
+  if(acao === 'comecar' && !S) setTimeout(openOnboard, 350);
+  if(acao === 'importar' && !S) setTimeout(()=>toast(L('Conta pronta','Account ready'),
+    L('Agora clique em Importar progresso para trazer seu arquivo.','Now click Import progress to bring in your file.'), 'upload'), 350);
 }
 function viewConta(){
   return `<section class="conta-pg rv">
@@ -407,8 +434,13 @@ function mostrarAviso(modo, email){
 function pintarConta(email = ''){
   const m = contaModo;
   const TIT = {
-    entrar:    [L('Entrar','Sign in'), L('Para sincronizar seus desafios entre aparelhos','To sync your challenges across devices')],
-    criar:     [L('Criar conta','Create account'), L('Seus desafios ficam salvos na nuvem e sincronizam entre aparelhos','Your challenges are saved in the cloud and sync across devices')],
+    entrar:    [L('Entrar','Sign in'), intencao()
+                  ? L('Entre na sua conta para começar o desafio','Sign in to your account to start the challenge')
+                  : L('Para sincronizar seus desafios entre aparelhos','To sync your challenges across devices')],
+    criar:     [L('Criar conta','Create account'), intencao()
+                  ? L('Para começar o desafio, crie sua conta. Seu progresso fica salvo na nuvem e sincroniza entre aparelhos.',
+                      'To start the challenge, create your account. Your progress is saved in the cloud and syncs across devices.')
+                  : L('Seus desafios ficam salvos na nuvem e sincronizam entre aparelhos','Your challenges are saved in the cloud and sync across devices')],
     esqueci:   [L('Recuperar senha','Reset password'), L('Enviamos um link para criar uma senha nova','We’ll send a link to create a new password')],
     novaSenha: [L('Nova senha','New password'), L('Escolha a senha que vai usar daqui em diante','Choose the password you’ll use from now on')],
     confirme:  [L('Confirme seu e-mail','Confirm your email'), ''],
