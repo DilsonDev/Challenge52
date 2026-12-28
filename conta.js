@@ -134,7 +134,8 @@ async function enviar(t, dados){
 function aplicarDB(novo){
   if(JSON.stringify(novo) === JSON.stringify(paraEnviar(DB))) return false;
   DB = novo; lembrarSalvo(); save({ marcar:false, sync:false }); syncS();
-  traduzirEstatico(); buildChrome(); applyTheme(); route();
+  traduzirEstatico(); buildChrome(); applyTheme();
+  if(!naPaginaConta()) route();
   return true;
 }
 async function sincronizar(){
@@ -228,8 +229,13 @@ function contaInicio(){
       (async()=>{
         try{ await garantirUsuario(); }
         catch(e){ gravarSessao(null); return; }
-        if(tipo === 'recovery') abrirConta('novaSenha');
-        else toast(L('E-mail confirmado','Email confirmed'), L('Conectado como ','Signed in as ') + sessao.user.email, 'nuvemOk');
+        if(tipo === 'recovery'){
+          abrirConta('novaSenha');
+          await primeiraSincronizacao().catch(()=>{});
+          buildChrome();
+          return;
+        }
+        toast(L('E-mail confirmado','Email confirmed'), L('Conectado como ','Signed in as ') + sessao.user.email, 'nuvemOk');
         await primeiraSincronizacao().catch(()=>{});
         aoMudarConta();
       })();
@@ -342,16 +348,67 @@ function msgErro(e){
   if(/rate limit/i.test(c+m) || e.status===429) return L('Muitas tentativas. Espere alguns minutos e tente de novo.','Too many attempts. Wait a few minutes and try again.');
   return m || L('Algo deu errado. Tente de novo.','Something went wrong. Try again.');
 }
-function abrirConta(modo = 'entrar', email = ''){
-  contaModo = modo;
-  pintarConta(email);
-  if($('#contaModal').hidden) openModal('#contaModal', modo==='novaSenha' ? '#contaSenha' : '#contaEmail');
+/* ── páginas da conta ──
+   Cada passo tem endereço próprio (#/entrar, #/criar-conta, #/recuperar-senha, #/nova-senha):
+   o botão Voltar do navegador funciona e o link pode ser aberto direto. */
+const ROTA_CONTA = { 'entrar':'entrar', 'criar-conta':'criar', 'recuperar-senha':'esqueci', 'nova-senha':'novaSenha' };
+const HASH_CONTA = { entrar:'#/entrar', criar:'#/criar-conta', esqueci:'#/recuperar-senha', novaSenha:'#/nova-senha' };
+let contaEmailMemo = '';   // o e-mail digitado vai junto de uma página da conta para a outra
+let contaInfo = null;      // {modo:'confirme'|'enviado', email, rota}: aviso mostrado no lugar do formulário
+const rotaAtual = () => (location.hash || '').replace(/^#\//, '').split('/')[0];
+/* Modo da página para a rota, ou null se a rota não é da conta (ou não faz sentido agora). */
+function modoConta(rota){
+  if(!contaAtiva()) return null;
+  const m = ROTA_CONTA[rota];
+  if(!m) return null;
+  if(m === 'novaSenha' && !logado()) return 'entrar';
+  if((m === 'entrar' || m === 'criar') && logado()) return null;   // já conectado: vai para o painel
+  return m;
+}
+const naPaginaConta = () => !!modoConta(rotaAtual());
+function abrirConta(modo = 'entrar', email){
+  if(email !== undefined) contaEmailMemo = email;
+  contaInfo = null;
+  const h = HASH_CONTA[modo];
+  if(location.hash === h) route(); else location.hash = h;
+}
+/* Depois de entrar, criar conta ou trocar a senha. */
+function sairDaPaginaConta(){
+  contaInfo = null; buildChrome();
+  if(location.hash === '#/painel') route(); else location.hash = '#/painel';
+}
+function viewConta(){
+  return `<section class="conta-pg rv">
+    <a class="btn btn--ghost conta-pg__voltar" href="#/painel">${ic('left',18)} ${L('Voltar','Back')}</a>
+    <div class="card conta-pg__card">
+      <div class="card__body">
+        <h1 class="h-sm conta-pg__titulo" id="contaTitle"></h1>
+        <p class="t-sm caption conta-pg__sub" id="contaSub"></p>
+        <div id="contaBody"></div>
+      </div>
+    </div>
+  </section>`;
+}
+function bindConta(modo){
+  const rota = rotaAtual();
+  if(contaInfo && contaInfo.rota === rota) contaModo = contaInfo.modo;
+  else { contaInfo = null; contaModo = modo; }
+  pintarConta(contaInfo ? contaInfo.email : contaEmailMemo);
+  document.title = $('#contaTitle').textContent + ' · Challenge 52';
+  const foco = $('#contaBody .conta__ok-link') || (contaModo === 'novaSenha' ? $('#contaSenha')
+    : ($('#contaEmail') && $('#contaEmail').value ? $('#contaSenha') : $('#contaEmail')));
+  foco && foco.focus({ preventScroll: true });
+}
+function mostrarAviso(modo, email){
+  contaInfo = { modo, email, rota: rotaAtual() };
+  contaModo = modo; pintarConta(email);
+  $('#contaBody .conta__ok-link')?.focus();
 }
 function pintarConta(email = ''){
   const m = contaModo;
   const TIT = {
     entrar:    [L('Entrar','Sign in'), L('Para sincronizar seus desafios entre aparelhos','To sync your challenges across devices')],
-    criar:     [L('Criar conta','Create account'), L('Seus desafios deste navegador vão junto','Your challenges in this browser come along')],
+    criar:     [L('Criar conta','Create account'), L('Seus desafios ficam salvos na nuvem e sincronizam entre aparelhos','Your challenges are saved in the cloud and sync across devices')],
     esqueci:   [L('Recuperar senha','Reset password'), L('Enviamos um link para criar uma senha nova','We’ll send a link to create a new password')],
     novaSenha: [L('Nova senha','New password'), L('Escolha a senha que vai usar daqui em diante','Choose the password you’ll use from now on')],
     confirme:  [L('Confirme seu e-mail','Confirm your email'), ''],
@@ -360,6 +417,7 @@ function pintarConta(email = ''){
   $('#contaTitle').textContent = TIT[0];
   $('#contaSub').textContent = TIT[1];
   $('#contaSub').hidden = !TIT[1];
+  document.title = TIT[0] + ' · Challenge 52';
   const body = $('#contaBody');
 
   if(m==='confirme' || m==='enviado'){
@@ -373,7 +431,8 @@ function pintarConta(email = ''){
     </div>
     <div class="actions conta__acoes">
       ${m==='confirme'?`<button class="btn btn--neutral" id="contaReenviar">${L('Reenviar link','Resend link')}</button>`:''}
-      <button class="btn" data-close>${L('Entendi','Got it')}</button>
+      ${m==='enviado'?`<a class="btn btn--neutral" href="#/entrar">${L('Voltar para entrar','Back to sign in')}</a>`:''}
+      <a class="btn conta__ok-link" href="#/painel">${L('Entendi','Got it')}</a>
     </div>`;
     const r = $('#contaReenviar');
     r && r.addEventListener('click', async()=>{
@@ -407,17 +466,16 @@ function pintarConta(email = ''){
     <p class="conta__erro" id="contaErro" role="alert"></p>
     <button class="btn btn--lg conta__ok" type="submit">${BOTAO}</button>
     <p class="conta__links t-sm">
-      ${m==='entrar'?`<button type="button" class="linkbtn" data-modo="esqueci">${L('Esqueci a senha','Forgot password')}</button>
-        <span>${L('Não tem conta?','No account?')} <button type="button" class="linkbtn" data-modo="criar">${L('Criar conta','Create account')}</button></span>`:''}
-      ${m==='criar'?`<span>${L('Já tem conta?','Already have an account?')} <button type="button" class="linkbtn" data-modo="entrar">${L('Entrar','Sign in')}</button></span>`:''}
-      ${m==='esqueci'?`<button type="button" class="linkbtn" data-modo="entrar">${L('Voltar para entrar','Back to sign in')}</button>`:''}
+      ${m==='entrar'?`<a class="linkbtn" href="#/recuperar-senha" data-modo>${L('Esqueci a senha','Forgot password')}</a>
+        <span>${L('Não tem conta?','No account?')} <a class="linkbtn" href="#/criar-conta" data-modo>${L('Criar conta','Create account')}</a></span>`:''}
+      ${m==='criar'?`<span>${L('Já tem conta?','Already have an account?')} <a class="linkbtn" href="#/entrar" data-modo>${L('Entrar','Sign in')}</a></span>`:''}
+      ${m==='esqueci'?`<a class="linkbtn" href="#/entrar" data-modo>${L('Voltar para entrar','Back to sign in')}</a>`:''}
     </p>
   </form>`;
 
+  // o link navega sozinho; aqui só guarda o e-mail para a próxima página
   $$('[data-modo]', body).forEach(b=>b.addEventListener('click', ()=>{
-    const em = $('#contaEmail') ? $('#contaEmail').value.trim() : email;
-    contaModo = b.dataset.modo; pintarConta(em);
-    ($('#contaEmail') || $('#contaSenha')).focus();
+    if($('#contaEmail')) contaEmailMemo = $('#contaEmail').value.trim();
   }));
   const ver = $('#contaVer'), senha = $('#contaSenha');
   ver && ver.addEventListener('click', ()=>{
@@ -447,18 +505,18 @@ function pintarConta(email = ''){
     try{
       if(m==='entrar'){
         await entrar(vEmail, vSenha);
-        closeModal('#contaModal');
-        toast(L('Conectado','Signed in'), vEmail, 'nuvemOk'); aoMudarConta();
+        contaEmailMemo = '';
+        toast(L('Conectado','Signed in'), vEmail, 'nuvemOk'); sairDaPaginaConta();
       } else if(m==='criar'){
         const r = await criarConta(vEmail, vSenha);
-        if(r==='entrou'){ closeModal('#contaModal'); toast(L('Conta criada','Account created'), vEmail, 'nuvemOk'); aoMudarConta(); }
-        else { contaModo='confirme'; pintarConta(vEmail); $('#contaModal [data-close].btn')?.focus(); }
+        if(r==='entrou'){ contaEmailMemo=''; toast(L('Conta criada','Account created'), vEmail, 'nuvemOk'); sairDaPaginaConta(); }
+        else mostrarAviso('confirme', vEmail);
       } else if(m==='esqueci'){
         await pedirNovaSenha(vEmail);
-        contaModo='enviado'; pintarConta(vEmail); $('#contaModal [data-close].btn')?.focus();
+        mostrarAviso('enviado', vEmail);
       } else if(m==='novaSenha'){
         await definirSenha(vSenha);
-        closeModal('#contaModal');
+        sairDaPaginaConta();
         toast(L('Senha alterada','Password changed'), L('Use a senha nova da próxima vez que entrar.','Use the new password next time you sign in.'), 'conta');
       }
     }catch(e){

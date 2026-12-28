@@ -837,6 +837,17 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
 .conta__aviso{display:flex; flex-direction:column; gap:12px; align-items:flex-start; color:var(--on-surface)}
 .conta__aviso>.ic{color:var(--primary)}
 .conta__acoes{justify-content:flex-end; margin-top:20px}
+/* páginas de conta: coluna estreita e centrada */
+.conta-pg{max-width:440px; margin:24px auto 48px; display:flex; flex-direction:column; gap:12px}
+.conta-pg__voltar{align-self:flex-start; margin-left:-12px; gap:4px}
+.conta-pg__card .card__body{padding:28px}
+.conta-pg__titulo{margin:0}
+.conta-pg__sub{margin:4px 0 24px}
+.conta-pg__sub[hidden]+#contaBody{margin-top:20px}
+@media (max-width:833px){
+  .conta-pg{margin:8px auto 32px}
+  .conta-pg__card .card__body{padding:16px}
+}
 .conta__status{display:flex; align-items:center; gap:6px; margin:6px 0 0}
 .conta__nota{margin:10px 0 0; text-align:right}
 @media (max-width:833px){ .conta__nota{text-align:left} }

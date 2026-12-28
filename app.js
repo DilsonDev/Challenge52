@@ -1869,6 +1869,18 @@ function route(){
   const app=$('#app'); let name=ROTAS.includes(h[0]) ? h[0] : 'painel';
   timerCtx={week:null};
   document.body.classList.toggle('no-challenge', !S);
+  const mc = typeof modoConta==='function' ? modoConta(h[0]) : null;
+  if(mc){                                   // entrar, criar conta, recuperar e trocar senha
+    const em=$('#contaEmail'); if(em) contaEmailMemo=em.value.trim();   // troca de idioma não apaga
+    app.classList.remove('same-route','slide-next','slide-prev');
+    app.innerHTML=viewConta(); bindConta(mc);
+    $$('#nav a, #tabbar a').forEach(a=>{ a.classList.remove('on'); a.setAttribute('aria-current','false'); });
+    window.scrollTo({top:0,behavior:'instant'});
+    lastRouteKey='conta';
+    return;
+  }
+  if(typeof contaInfo!=='undefined') contaInfo=null;
+  document.title = L('Challenge 52 · Diário de Treino','Challenge 52 · Training Log');
   if(!S){                                   // sem desafio ativo: só a tela de início
     app.innerHTML=viewEmpty(); bindEmpty();
     $$('#nav a, #tabbar a').forEach(a=>a.classList.remove('on'));
@@ -2515,7 +2527,6 @@ function buildChrome(){
   $('#timerX').innerHTML = ic('x',18);
   $('#lbX').innerHTML = ic('x',20);
   $('#heatX').innerHTML = ic('x',18);
-  $('#contaX') && ($('#contaX').innerHTML = ic('x',18));
   $('#lbPrev').innerHTML = ic('left',24);
   $('#lbNext').innerHTML = ic('right',24);
 }
