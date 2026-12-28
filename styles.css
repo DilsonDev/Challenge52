@@ -586,10 +586,76 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .ex--full .ex__count small{color:var(--on-success-container)}
 
 /* ══════════════════ heatmap ══════════════════ */
-.heat{display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,11px); gap:3px;
-  overflow-x:auto; padding-bottom:4px; scrollbar-width:none}
-.heat::-webkit-scrollbar{display:none}
-.heat i,.heatkey i{width:11px; height:11px; border-radius:3px; background:var(--surface-container-highest)}
+/* Todas as semanas cabem na largura do card: as colunas dividem o espaço (sem rolagem). */
+.heat{display:grid; grid-auto-flow:column; grid-template-columns:repeat(var(--cols,27),minmax(0,1fr));
+  grid-template-rows:repeat(7,auto); gap:3px}
+.heat i{aspect-ratio:1; border-radius:3px; background:var(--surface-container-highest)}
+.heatkey i{width:11px; height:11px; border-radius:3px; background:var(--surface-container-highest)}
+/* o grid inteiro é um botão: área de toque com folga e camada de estado do M3 */
+.heatbtn{display:block; width:calc(100% + 16px); margin:-8px; padding:8px; border:0; background:transparent;
+  border-radius:var(--shape-m); cursor:zoom-in; color:inherit; position:relative;
+  transition:background-color var(--effects-d) var(--effects)}
+.heatbtn:hover{background:color-mix(in srgb,var(--on-surface) 8%,transparent)}
+.heatbtn:active{background:color-mix(in srgb,var(--on-surface) 12%,transparent)}
+
+/* ── janela de atividade ── */
+.hstats{margin-bottom:16px}
+.hstats .stat{padding:12px 16px}
+.hstats .stat b{font:500 24px/32px var(--font)}
+/* o dia escolhido fica preso no topo enquanto o grid rola (no celular o grid passa da tela) */
+.hday{display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; padding:12px 16px; margin-bottom:16px;
+  border-radius:var(--shape-l); background:var(--surface-container-highest);
+  position:sticky; top:0; z-index:2; box-shadow:0 -16px 0 0 var(--surface-container-high)}
+@media (max-width:833px){ .hday{box-shadow:0 -16px 0 0 var(--surface-container-low)} }
+.hday__txt{flex:1 1 180px; min-width:0}
+.hday__data{margin:0; font:var(--title-m); letter-spacing:var(--title-m-t); color:var(--on-surface)}
+.hday__data::first-letter{text-transform:uppercase}
+.hday__meta{margin:2px 0 0; font:var(--body-s); color:var(--on-surface-variant)}
+.hday__n{display:flex; align-items:baseline; gap:6px}
+.hday__n b{font:500 28px/36px var(--font); font-variant-numeric:tabular-nums; color:var(--primary)}
+.hday__n span{font:var(--label-l); color:var(--on-surface-variant)}
+.hday__n .hday__zero{font:var(--body-m)}
+
+/* Grid com posição explícita: no celular (estreito) cada linha é uma semana e as colunas são
+   os dias; com espaço (≥560px), vira o calendário clássico, semanas em colunas. */
+.hgridwrap{container:hg / inline-size}
+.hgrid{--largo:0; display:grid; gap:4px; justify-content:center;
+  grid-template-columns:auto repeat(7,minmax(0,30px)); grid-template-rows:auto}
+.hcell{grid-column:calc(var(--d) + 2); grid-row:calc(var(--w) + 2); aspect-ratio:1; min-width:0;
+  padding:0; border:0; border-radius:4px; cursor:pointer; background:var(--surface-container-highest)}
+/* a janela usa surface-container-high: o "vazio" do card sumiria aqui */
+.hcell[data-l="0"]{background:color-mix(in srgb,var(--on-surface) 10%,transparent)}
+.hcell[data-l="1"]{background:color-mix(in srgb,var(--primary) 28%,transparent)}
+.hcell[data-l="2"]{background:color-mix(in srgb,var(--primary) 52%,transparent)}
+.hcell[data-l="3"]{background:color-mix(in srgb,var(--primary) 76%,transparent)}
+.hcell[data-l="4"]{background:var(--primary)}
+.hcell.today{box-shadow:inset 0 0 0 2px var(--on-surface)}
+.hcell:hover{filter:brightness(.92)}
+.dark .hcell:hover{filter:brightness(1.25)}
+.hcell.is-sel{outline:2.5px solid var(--on-surface); outline-offset:1.5px}
+.hcell:focus-visible{outline:3px solid var(--secondary); outline-offset:2px}
+.hwd,.hmo{font:var(--label-s); color:var(--on-surface-variant); white-space:nowrap}
+.hwd{grid-column:calc(var(--d) + 2); grid-row:1; text-align:center; padding-bottom:2px}
+.hmo{grid-column:1; grid-row:calc(var(--w) + 2); align-self:center; padding-right:6px; text-align:right}
+@container hg (min-width:560px){
+  .hgrid{--largo:1; justify-content:stretch;
+    grid-template-columns:auto repeat(var(--cols),minmax(0,1fr)); grid-template-rows:auto}
+  .hcell{grid-column:calc(var(--w) + 2); grid-row:calc(var(--d) + 2)}
+  .hwd{grid-column:1; grid-row:calc(var(--d) + 2); text-align:right; padding:0 6px 0 0; align-self:center}
+  .hmo{grid-row:1; grid-column:calc(var(--w) + 2) / span 3; padding:0 0 2px; text-align:left}
+}
+.hgrid__foot{margin-top:12px}
+/* legenda do card: o texto quebra antes de a escala "menos…mais" cair para a linha de baixo */
+.heatfoot{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px}
+.heatfoot .caption{flex:1 1 auto; min-width:0}
+.heatfoot .heatkey{flex-shrink:0}
+.hmes__t{margin:24px 0 8px; font:var(--title-s); letter-spacing:var(--title-s-t); color:var(--on-surface)}
+.hmes{list-style:none; margin:0 0 8px; padding:0; display:grid; gap:10px}
+.hmes li{display:grid; grid-template-columns:minmax(118px,auto) 1fr minmax(96px,auto); align-items:center; gap:12px;
+  font:var(--body-m); color:var(--on-surface)}
+.hmes__nome::first-letter{text-transform:uppercase}
+.hmes__v{text-align:right; color:var(--on-surface-variant); font-variant-numeric:tabular-nums}
+.hmes__v b{color:var(--on-surface); font-weight:600}
 .heat i[data-l="1"],.heatkey i[data-l="1"]{background:color-mix(in srgb,var(--primary) 28%,transparent)}
 .heat i[data-l="2"],.heatkey i[data-l="2"]{background:color-mix(in srgb,var(--primary) 52%,transparent)}
 .heat i[data-l="3"],.heatkey i[data-l="3"]{background:color-mix(in srgb,var(--primary) 76%,transparent)}
@@ -756,6 +822,7 @@ body.keys-off .foot__letters{display:none}
   position:relative; transform-origin:top center;
   animation:dlgIn var(--spring-d) var(--spring) both}
 .modal__box--wide{max-width:560px}
+.modal__box--xl{max-width:760px}
 @keyframes dlgIn{from{opacity:0; transform:translateY(-16px) scale(.94)}}
 .modal__head .h-xs{font:var(--headline-s); letter-spacing:0}
 .modal__head .eyebrow{margin-bottom:4px}

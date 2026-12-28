@@ -1015,34 +1015,153 @@ function heatmapOuVazio(wn){
     texto: `Cada dia em que você registra desenhos acende um quadrado aqui. `+
            `Comece pela semana ${wn}.` });
   return `${heatmap()}
-    <div class="between" style="margin-top:12px">
-      <span class="t-xs caption">Cada quadrado é um dia</span>
+    <div class="heatfoot">
+      <span class="t-xs caption">Um quadrado por dia. Toque para ampliar.</span>
       <span class="heatkey" aria-hidden="true">menos
         <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
       mais</span>
     </div>`;
 }
-function heatmap(){
-  const cells=[], end=new Date(); end.setHours(12,0,0,0);
+/* Os últimos ~6 meses em semanas completas (domingo a sábado), até hoje. Base do grid do
+   painel e da janela de detalhes. */
+function heatData(){
+  const end=new Date(); end.setHours(12,0,0,0);
   const start=new Date(end); start.setDate(start.getDate()-181);
   start.setDate(start.getDate()-start.getDay());
-  let dias=0, desenhos=0, melhorDia={v:0,k:''};
+  const days=[]; let ativos=0, desenhos=0, melhor={v:0,k:''};
   for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
-    const k=iso(d), v=S.log[k]||0;
-    const l=v===0?0:v<5?1:v<15?2:v<35?3:4;
-    const label=new Date(k+'T12:00:00').toLocaleDateString('pt-BR');
-    if(v>0){ dias++; desenhos+=v; if(v>melhorDia.v) melhorDia={v,k:label}; }
-    cells.push(`<i data-l="${l}" class="${k===today()?'today':''}" style="--c:${cells.length}"
-      title="${label} — ${v} desenho(s)" aria-hidden="true"></i>`);
+    const k=iso(d), v=S.log[k]||0, i=days.length;
+    if(v>0){ ativos++; desenhos+=v; if(v>melhor.v) melhor={v,k}; }
+    days.push({ k, v, i, w:Math.floor(i/7), d:i%7, l: v===0?0:v<5?1:v<15?2:v<35?3:4 });
   }
+  return { days, cols:Math.ceil(days.length/7), ativos, desenhos, melhor, st:streak() };
+}
+const dataBR = (k, opt) => new Date(k+'T12:00:00').toLocaleDateString('pt-BR', opt);
+
+function heatmap(){
+  const H=heatData();
+  const cells=H.days.map(x=>`<i data-l="${x.l}" class="${x.k===today()?'today':''}" style="--c:${x.i}"></i>`);
   // 188 células coloridas não dizem nada a quem não vê: o resumo é a alternativa textual
-  const st=streak();
-  const resumo = dias
-    ? `Atividade dos últimos 6 meses: ${dias} dia${dias>1?'s':''} com registro, `+
-      `${nf(desenhos)} desenhos no total, melhor dia ${melhorDia.k} com ${melhorDia.v}. `+
-      `Sequência atual de ${st.cur} dia${st.cur===1?'':'s'}, melhor de ${st.best}.`
+  const resumo = H.ativos
+    ? `Atividade dos últimos 6 meses: ${H.ativos} dia${H.ativos>1?'s':''} com registro, `+
+      `${nf(H.desenhos)} desenhos no total, melhor dia ${dataBR(H.melhor.k)} com ${H.melhor.v}. `+
+      `Sequência atual de ${H.st.cur} dia${H.st.cur===1?'':'s'}, melhor de ${H.st.best}.`
     : 'Atividade dos últimos 6 meses: nenhum registro ainda.';
-  return `<div class="heat" role="img" aria-label="${esc(resumo)}">${cells.join('')}</div>`;
+  // o grid inteiro é o botão que abre os detalhes; as colunas dividem a largura do card
+  return `<button type="button" class="heatbtn" id="heatOpen" aria-haspopup="dialog"
+    aria-label="${esc(resumo)} Ver detalhes por dia.">
+    <span class="heat" style="--cols:${H.cols}" aria-hidden="true">${cells.join('')}</span></button>`;
+}
+
+/* ── janela de detalhes: grid maior, dia selecionado, números do período e totais por mês ── */
+const DIAS_SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let heatSel=null;
+function semanaDoDesafio(k){
+  if(!S.startDate) return null;
+  const n=Math.floor((Date.parse(k)-Date.parse(S.startDate))/864e5/7)+1;
+  return n>=1 && n<=WEEKS.length ? n : null;
+}
+function heatDia(x){
+  const hoje=x.k===today(), ano=x.k.slice(0,4)!==today().slice(0,4);
+  const data=dataBR(x.k,{weekday:'long', day:'numeric', month:'long', ...(ano?{year:'numeric'}:{})});
+  const n=semanaDoDesafio(x.k);
+  const meta=[hoje?'Hoje':'', n?`Semana ${n} do desafio`:''].filter(Boolean).join(' · ');
+  return `<div class="hday__txt">
+      <p class="hday__data">${esc(data)}</p>
+      <p class="hday__meta">${meta || '&nbsp;'}</p>
+    </div>
+    <div class="hday__n">${x.v
+      ? `<b>${nf(x.v)}</b><span>desenho${x.v>1?'s':''}</span>`
+      : `<span class="hday__zero">Nenhum desenho</span>`}</div>
+    ${n?`<a class="btn btn--contorno btn--sm hday__go" href="#/semana/${n}">Abrir semana ${ic('arrow',16)}</a>`:''}`;
+}
+function heatDetail(){
+  const H=heatData(), hoje=today();
+  if(!heatSel || !H.days.some(x=>x.k===heatSel)) heatSel=hoje;
+  // rótulos de mês na semana em que o mês começa; o primeiro some se o seguinte estiver colado
+  const meses=[]; H.days.forEach(x=>{
+    if(x.i===0 || x.k.endsWith('-01')) meses.push({ w:x.w, k:x.k });
+  });
+  if(meses.length>1 && meses[1].w-meses[0].w<3) meses.shift();
+  const fmtMes = k => dataBR(k,{month:'short'}).replace('.','');
+  // totais por mês do período (o primeiro mês pode estar parcial)
+  const porMes={}; H.days.forEach(x=>{ const m=x.k.slice(0,7);
+    (porMes[m]=porMes[m]||{v:0,dias:0}); porMes[m].v+=x.v; if(x.v) porMes[m].dias++; });
+  const mesesLista=Object.entries(porMes).reverse(), maxMes=Math.max(1,...mesesLista.map(([,o])=>o.v));
+  const media = H.ativos ? Math.round(H.desenhos/H.ativos) : 0;
+  const sel=H.days.find(x=>x.k===heatSel);
+
+  return `
+  <div class="stats hstats">
+    <div class="stat"><b>${nf(H.ativos)}</b><span>Dias com registro</span></div>
+    <div class="stat"><b>${nf(H.desenhos)}</b><span>Desenhos</span></div>
+    <div class="stat"><b>${nf(media)}</b><span>Média por dia ativo</span></div>
+    <div class="stat ${H.st.cur>0?'stat--hl':''}"><b>${H.st.cur}<small>/${H.st.best}</small></b><span>Sequência atual / melhor</span></div>
+  </div>
+
+  <div class="hday" id="heatDia">${heatDia(sel)}</div>
+
+  <div class="hgridwrap">
+    <div class="hgrid" id="heatGrid" role="group" aria-label="Desenhos por dia. Use as setas para navegar."
+      style="--cols:${H.cols}">
+      ${DIAS_SEM.map((d,i)=>`<span class="hwd" style="--d:${i}" aria-hidden="true">${d}</span>`).join('')}
+      ${meses.map(m=>`<span class="hmo" style="--w:${m.w}" aria-hidden="true">${esc(fmtMes(m.k))}</span>`).join('')}
+      ${H.days.map(x=>`<button type="button" class="hcell${x.k===hoje?' today':''}${x.k===heatSel?' is-sel':''}"
+        data-l="${x.l}" data-i="${x.i}" data-k="${x.k}" style="--w:${x.w};--d:${x.d}"
+        tabindex="${x.k===heatSel?0:-1}"
+        aria-label="${esc(dataBR(x.k,{weekday:'long',day:'numeric',month:'long'}))}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}${x.k===hoje?', hoje':''}"></button>`).join('')}
+    </div>
+    <div class="between hgrid__foot">
+      <span class="t-xs caption">Cada quadrado é um dia</span>
+      <span class="heatkey" aria-hidden="true">menos
+        <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
+      mais</span>
+    </div>
+  </div>
+
+  <h3 class="hmes__t">Por mês</h3>
+  <ul class="hmes">
+    ${mesesLista.map(([m,o])=>`<li>
+      <span class="hmes__nome">${esc(dataBR(m+'-15',{month:'long', year:'numeric'}))}</span>
+      ${bar(o.v/maxMes,'','track--sm')}
+      <span class="hmes__v">${o.v?`<b>${nf(o.v)}</b> em ${o.dias} dia${o.dias>1?'s':''}`:'—'}</span>
+    </li>`).join('')}
+  </ul>`;
+}
+function openHeat(){
+  heatSel=today();
+  $('#heatBody').innerHTML=heatDetail();
+  bindHeat();
+  openModal('#heatModal','#heatGrid .is-sel');
+  const sel=$('#heatGrid .is-sel'); sel && sel.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function bindHeat(){
+  const g=$('#heatGrid'); if(!g) return;
+  const cells=$$('.hcell',g);
+  const escolher=(b, foco=true)=>{
+    cells.forEach(c=>{ c.classList.toggle('is-sel',c===b); c.tabIndex = c===b ? 0 : -1; });
+    heatSel=b.dataset.k;
+    const H=heatData(), x=H.days.find(d=>d.k===heatSel);
+    $('#heatDia').innerHTML=heatDia(x); ligarIrSemana();
+    if(foco) b.focus();
+  };
+  const ligarIrSemana=()=>{ const a=$('#heatDia .hday__go'); a && a.addEventListener('click',()=>closeModal('#heatModal')); };
+  ligarIrSemana();
+  g.addEventListener('click',e=>{ const b=e.target.closest('.hcell'); b && escolher(b); });
+  g.addEventListener('keydown',e=>{
+    const b=e.target.closest('.hcell'); if(!b) return;
+    // no layout largo as colunas são semanas; no estreito (celular) as linhas são semanas
+    const largo=getComputedStyle(g).getPropertyValue('--largo').trim()==='1';
+    const passo={ ArrowLeft: largo?-7:-1, ArrowRight: largo?7:1, ArrowUp: largo?-1:-7, ArrowDown: largo?1:7 }[e.key];
+    let i=Number(b.dataset.i);
+    if(passo!==undefined) i+=passo;
+    else if(e.key==='Home') i=0;
+    else if(e.key==='End') i=cells.length-1;
+    else return;
+    e.preventDefault();
+    const alvo=cells[Math.max(0,Math.min(cells.length-1,i))];
+    escolher(alvo); alvo.scrollIntoView({block:'nearest', inline:'nearest'});
+  });
 }
 
 /* ═══════════════════ view · mapa ═══════════════════ */
@@ -1605,6 +1724,7 @@ function bindPainel(){
   $$('[data-up]').forEach(el=>countUp(el, Number(el.dataset.up)));
 
   const hn=$('#heroNovo'); hn && hn.addEventListener('click',openOnboard);
+  const ho=$('#heatOpen'); ho && ho.addEventListener('click',openHeat);
   $$('[data-jump]').forEach(a=>a.addEventListener('click',()=>{
     const id=a.dataset.jump;
     setTimeout(()=>{ const el=$('#'+id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },90);
@@ -2102,6 +2222,7 @@ function buildChrome(){
   $('#obX').innerHTML = ic('x',18);
   $('#timerX').innerHTML = ic('x',18);
   $('#lbX').innerHTML = ic('x',20);
+  $('#heatX').innerHTML = ic('x',18);
   $('#lbPrev').innerHTML = ic('left',24);
   $('#lbNext').innerHTML = ic('right',24);
 }

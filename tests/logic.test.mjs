@@ -425,8 +425,8 @@ test('CSS: toda var(--x) usada está definida', () => {
   const css = ler('styles.css');
   const js = ler('app.js');
   const definidas = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
-  // propriedades por elemento, definidas no style="" pelo JS (atraso, direção do confete…)
-  ['--i', '--dx', '--dy', '--r', '--d', '--c'].forEach(v => definidas.add(v));
+  // propriedades por elemento, definidas no style="" pelo JS (atraso, direção do confete, posição no grid de atividade…)
+  ['--i', '--dx', '--dy', '--r', '--d', '--c', '--w', '--cols'].forEach(v => definidas.add(v));
   js.match(/['"](--[\w-]+)['"]/g)?.forEach(v => definidas.add(v.slice(1, -1)));   // FX_COLORS etc.
   const usadas = [...(css + js).matchAll(/var\((--[\w-]+)/g)].map(m => m[1]);
   const orfas = [...new Set(usadas.filter(v => !definidas.has(v)))];
