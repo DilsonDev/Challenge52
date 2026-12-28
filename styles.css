@@ -1016,6 +1016,8 @@ kbd{font:var(--label-s); padding:2px 6px; border-radius:var(--shape-xs);
 .badge--got:hover .badge__ico{border-radius:var(--shape-m); transform:rotate(-8deg) scale(1.08)}
 .wk .avatar{transition:border-radius var(--spring-fast-d) var(--spring-fast)}
 .wk:hover .avatar{border-radius:var(--shape-s)}
+.empty-import__dica{margin:12px 0 0; text-align:right}
+@media (max-width:833px){ .empty-import__dica{text-align:left} }
 .heroart{display:block; width:100%; height:auto; margin:0 0 20px; border-radius:var(--shape-m);
   animation:artin var(--spring-slow-d) var(--spring) both}
 @keyframes artin{from{opacity:0; transform:scale(.97)}}

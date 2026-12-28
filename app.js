@@ -685,8 +685,11 @@ function viewEmpty(){
     </div>
     <div class="actions actions--cta" style="margin-top:26px">
       ${antigos?`<button class="btn btn--neutral btn--lg" id="emptyOpen">${ic('layers')} Meus desafios</button>`:''}
+      <button class="btn btn--neutral btn--lg" id="emptyImport">${ic('upload')} Importar progresso</button>
       <button class="btn btn--lg" id="startBtn">${ic('plus')} Começar o desafio</button>
     </div>
+    <p class="t-sm caption empty-import__dica">Já usa o app em outro navegador ou computador? Lá, vá em
+      Ajustes → Exportar e importe o arquivo aqui.</p>
   </div></section>
 
   <div class="grid-half">
@@ -709,6 +712,7 @@ function viewEmpty(){
 function bindEmpty(){
   const b=$('#startBtn'); b && b.addEventListener('click',openOnboard);
   const o=$('#emptyOpen'); o && o.addEventListener('click',openChallenges);
+  const im=$('#emptyImport'); im && im.addEventListener('click',escolherImportacao);
 }
 
 /* ═══════════════════ onboarding ═══════════════════ */
@@ -2034,6 +2038,28 @@ function confirmarImportacao({novos, atuais}){
     confirm:'Baixar backup e substituir', destructive:true });
 }
 
+/* Abre o seletor de arquivo e importa um backup gerado por "Exportar". Usado em Ajustes e na
+   tela inicial (quem abre o app num navegador novo ainda não tem Ajustes). */
+function escolherImportacao(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=async()=>{
+      let o;
+      try{ o=JSON.parse(rd.result); }
+      catch(e){ toast('Não foi possível importar',
+        'O arquivo não é um JSON válido. Use um arquivo gerado pelo botão Exportar.','upload'); return; }
+      try{
+        if(!await importarObjeto(o)) return;
+        save(); syncS(); buildChrome(); applyTheme();
+        const n=challengeList().length;
+        toast('Progresso importado', `${n} desafio${n>1?'s carregados':' carregado'}.`,'upload'); route();
+      }catch(e){ toast('Não foi possível importar',
+        'O arquivo não tem desafios do Challenge 52. Use um arquivo gerado pelo botão Exportar.','upload'); } };
+    rd.readAsText(f); };
+  inp.click();
+}
+
 function bindAjustes(){
   const host=$('#ajChList'); host && paintChallenges(host);
   $('#newChallengeBtn') && $('#newChallengeBtn').addEventListener('click',openOnboard);
@@ -2059,24 +2085,7 @@ function bindAjustes(){
   const kt=$('#keysToggle');
   kt && kt.addEventListener('change',()=>{ DB.keys=kt.checked; save(); buildChrome(); });
   $('#exportBtn').addEventListener('click',()=>exportarDB());
-  $('#importBtn').addEventListener('click',()=>{
-    const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
-    inp.onchange=()=>{ const f=inp.files[0]; if(!f) return;
-      const rd=new FileReader();
-      rd.onload=async()=>{
-        let o;
-        try{ o=JSON.parse(rd.result); }
-        catch(e){ toast('Não foi possível importar',
-          'O arquivo não é um JSON válido. Use um arquivo gerado pelo botão Exportar.','upload'); return; }
-        try{
-          if(!await importarObjeto(o)) return;
-          save(); syncS(); buildChrome(); applyTheme();
-          toast('Importado', challengeList().length+' desafio(s) carregado(s).','upload'); route();
-        }catch(e){ toast('Não foi possível importar',
-          'O arquivo não tem desafios do Challenge 52. Use um arquivo gerado pelo botão Exportar.','upload'); } };
-      rd.readAsText(f); };
-    inp.click();
-  });
+  $('#importBtn').addEventListener('click',escolherImportacao);
   $('#resetBtn').addEventListener('click',async()=>{
     const ok=await askSheet({
       title:`Zerar “${S.name}”?`,
