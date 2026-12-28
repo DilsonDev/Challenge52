@@ -539,6 +539,35 @@ test('conta obrigatória: novo usuário vai para criar conta; quem já tem desaf
   assert.equal(sem('exigirConta("comecar")'), false, 'sem config.js, app continua sem conta');
 });
 
+test('alterar senha: confere a senha atual antes de trocar', async () => {
+  const chamadas = [];
+  const fetch = async (url, op = {}) => {
+    const resp = (status, corpo) => ({ ok: status < 300, status, text: async () => corpo === undefined ? '' : JSON.stringify(corpo) });
+    chamadas.push(`${op.method || 'GET'} ${url.replace('https://x.supabase.co', '')}`);
+    if (url.includes('grant_type=password')) {
+      const b = JSON.parse(op.body);
+      assert.equal(b.email, 'a@b.co', 'usa o e-mail da sessão');
+      return b.password === 'certa-123'
+        ? resp(200, { access_token: 't2', refresh_token: 'r2', expires_in: 3600, user: { id: 'u1', email: 'a@b.co' } })
+        : resp(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    }
+    if (url.endsWith('/auth/v1/user') && op.method === 'PUT') {
+      assert.equal(op.headers.Authorization, 'Bearer t2', 'troca com a sessão renovada');
+      return resp(200, { id: 'u1' });
+    }
+    return resp(404, {});
+  };
+  const { js } = criarApp({ 'c52.auth': JSON.stringify({ access_token: 't', refresh_token: 'r',
+    expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.co' } }) },
+    { supabase: { url: 'https://x.supabase.co', key: 'pk' }, fetch });
+  assert.equal(js('modoConta("alterar-senha")'), 'trocar');
+  await assert.rejects(js(`confirmarSenhaAtual('errada')`));
+  await js(`confirmarSenhaAtual('certa-123').then(() => definirSenha('nova-senha-456'))`);
+  assert.ok(chamadas.includes('PUT /auth/v1/user'));
+  const sem = criarApp({}, { supabase: { url: 'https://x.supabase.co', key: 'pk' }, fetch }).js;
+  assert.equal(sem('modoConta("alterar-senha")'), 'entrar', 'sem login vai para entrar');
+});
+
 test('sincronização: sem config.js preenchido, nada de conta', () => {
   const { js } = criarApp();
   assert.equal(js('contaAtiva()'), false);

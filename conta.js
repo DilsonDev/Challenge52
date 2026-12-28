@@ -99,6 +99,13 @@ const reenviarConfirmacao = email => api('/auth/v1/resend?redirect_to=' + encode
   { metodo:'POST', corpo:{ type:'signup', email } });
 const pedirNovaSenha = email => api('/auth/v1/recover?redirect_to=' + encodeURIComponent(voltarPara()),
   { metodo:'POST', corpo:{ email } });
+/* Confere a senha atual entrando de novo com ela. Além de provar que é o dono da conta, renova
+   a sessão: o Supabase pode exigir login recente para trocar a senha. */
+async function confirmarSenhaAtual(senha){
+  const r = await api('/auth/v1/token?grant_type=password', { metodo:'POST',
+    corpo:{ email: sessao.user.email, password: senha } });
+  gravarSessao(sessaoDe(r, r.user || sessao.user));
+}
 async function definirSenha(senha){
   const t = await tokenValido(); if(!t) throw new Error(L('Sessão encerrada','Signed out'));
   await api('/auth/v1/user', { metodo:'PUT', token: t, corpo:{ password: senha } });
@@ -283,6 +290,7 @@ function cardConta(){
        <p class="t-sm caption conta__status" id="syncStatus" role="status">${statusSyncHtml()}</p>
        <div class="actions" style="margin-top:14px">
          <button class="btn btn--secondary" id="contaSync">${ic('sync',18)} ${L('Sincronizar agora','Sync now')}</button>
+         <a class="btn btn--neutral" href="#/alterar-senha">${L('Alterar senha','Change password')}</a>
          <button class="btn btn--neutral" id="contaSair">${ic('sair',18)} ${L('Sair','Sign out')}</button>
        </div>
        <div class="dados__zerar">
@@ -352,8 +360,10 @@ function msgErro(e){
 /* ── páginas da conta ──
    Cada passo tem endereço próprio (#/entrar, #/criar-conta, #/recuperar-senha, #/nova-senha):
    o botão Voltar do navegador funciona e o link pode ser aberto direto. */
-const ROTA_CONTA = { 'entrar':'entrar', 'criar-conta':'criar', 'recuperar-senha':'esqueci', 'nova-senha':'novaSenha' };
-const HASH_CONTA = { entrar:'#/entrar', criar:'#/criar-conta', esqueci:'#/recuperar-senha', novaSenha:'#/nova-senha' };
+const ROTA_CONTA = { 'entrar':'entrar', 'criar-conta':'criar', 'recuperar-senha':'esqueci', 'nova-senha':'novaSenha',
+  'alterar-senha':'trocar' };
+const HASH_CONTA = { entrar:'#/entrar', criar:'#/criar-conta', esqueci:'#/recuperar-senha', novaSenha:'#/nova-senha',
+  trocar:'#/alterar-senha' };
 let contaEmailMemo = '';   // o e-mail digitado vai junto de uma página da conta para a outra
 let contaInfo = null;      // {modo:'confirme'|'enviado', email, rota}: aviso mostrado no lugar do formulário
 const rotaAtual = () => (location.hash || '').replace(/^#\//, '').split('/')[0];
@@ -362,7 +372,7 @@ function modoConta(rota){
   if(!contaAtiva()) return null;
   const m = ROTA_CONTA[rota];
   if(!m) return null;
-  if(m === 'novaSenha' && !logado()) return 'entrar';
+  if((m === 'novaSenha' || m === 'trocar') && !logado()) return 'entrar';
   if((m === 'entrar' || m === 'criar') && logado()) return null;   // já conectado: vai para o painel
   return m;
 }
@@ -374,9 +384,9 @@ function abrirConta(modo = 'entrar', email){
   if(location.hash === h) route(); else location.hash = h;
 }
 /* Depois de entrar, criar conta ou trocar a senha. */
-function sairDaPaginaConta(){
+function sairDaPaginaConta(destino = '#/painel'){
   contaInfo = null; buildChrome();
-  if(location.hash === '#/painel') route(); else location.hash = '#/painel';
+  if(location.hash === destino) route(); else location.hash = destino;
   executarIntencao();
 }
 
@@ -404,9 +414,9 @@ function executarIntencao(){
   if(acao === 'importar' && !S) setTimeout(()=>toast(L('Conta pronta','Account ready'),
     L('Agora clique em Importar progresso para trazer seu arquivo.','Now click Import progress to bring in your file.'), 'upload'), 350);
 }
-function viewConta(){
+function viewConta(modo){
   return `<section class="conta-pg rv">
-    <a class="btn btn--ghost conta-pg__voltar" href="#/painel">${ic('left',18)} ${L('Voltar','Back')}</a>
+    <a class="btn btn--ghost conta-pg__voltar" href="${modo==='trocar' ? '#/ajustes' : '#/painel'}">${ic('left',18)} ${L('Voltar','Back')}</a>
     <div class="card conta-pg__card">
       <div class="card__body">
         <h1 class="h-sm conta-pg__titulo" id="contaTitle"></h1>
@@ -422,7 +432,7 @@ function bindConta(modo){
   else { contaInfo = null; contaModo = modo; }
   pintarConta(contaInfo ? contaInfo.email : contaEmailMemo);
   document.title = $('#contaTitle').textContent + ' · Challenge 52';
-  const foco = $('#contaBody .conta__ok-link') || (contaModo === 'novaSenha' ? $('#contaSenha')
+  const foco = $('#contaBody .conta__ok-link') || $('#contaAtual') || (contaModo === 'novaSenha' ? $('#contaSenha')
     : ($('#contaEmail') && $('#contaEmail').value ? $('#contaSenha') : $('#contaEmail')));
   foco && foco.focus({ preventScroll: true });
 }
@@ -443,6 +453,7 @@ function pintarConta(email = ''){
                   : L('Seus desafios ficam salvos na nuvem e sincronizam entre aparelhos','Your challenges are saved in the cloud and sync across devices')],
     esqueci:   [L('Recuperar senha','Reset password'), L('Enviamos um link para criar uma senha nova','We’ll send a link to create a new password')],
     novaSenha: [L('Nova senha','New password'), L('Escolha a senha que vai usar daqui em diante','Choose the password you’ll use from now on')],
+    trocar:    [L('Alterar senha','Change password'), L('Confirme a senha atual e escolha uma nova','Confirm your current password and choose a new one')],
     confirme:  [L('Confirme seu e-mail','Confirm your email'), ''],
     enviado:   [L('Confira seu e-mail','Check your email'), ''],
   }[m];
@@ -476,10 +487,22 @@ function pintarConta(email = ''){
     return;
   }
 
-  const pedeEmail = m !== 'novaSenha', pedeSenha = m !== 'esqueci', senhaNova = m==='criar' || m==='novaSenha';
+  const pedeEmail = m !== 'novaSenha' && m !== 'trocar', pedeSenha = m !== 'esqueci';
+  const senhaNova = m==='criar' || m==='novaSenha' || m==='trocar';
   const BOTAO = { entrar:L('Entrar','Sign in'), criar:L('Criar conta','Create account'),
-    esqueci:L('Enviar link','Send link'), novaSenha:L('Salvar senha','Save password') }[m];
+    esqueci:L('Enviar link','Send link'), novaSenha:L('Salvar senha','Save password'),
+    trocar:L('Alterar senha','Change password') }[m];
+  const verBtn = id => `<button type="button" class="iconbtn senha__ver" data-para="${id}" aria-pressed="false"
+          aria-label="${L('Mostrar senha','Show password')}">${ic('olho',20)}</button>`;
   body.innerHTML = `<form id="contaForm" class="conta__form" novalidate>
+    ${!pedeEmail && sessao ? `<input type="email" autocomplete="username" value="${esc(sessao.user.email||'')}" hidden>` : ''}
+    ${m==='trocar'?`<div class="field">
+      <label for="contaAtual">${L('Senha atual','Current password')}</label>
+      <div class="senha">
+        <input class="input" id="contaAtual" type="password" required autocomplete="current-password">
+        ${verBtn('contaAtual')}
+      </div>
+    </div>`:''}
     ${pedeEmail?`<div class="field">
       <label for="contaEmail">${L('E-mail','Email')}</label>
       <input class="input" id="contaEmail" type="email" autocomplete="email" inputmode="email"
@@ -490,8 +513,7 @@ function pintarConta(email = ''){
       <div class="senha">
         <input class="input" id="contaSenha" type="password" required
           autocomplete="${senhaNova?'new-password':'current-password'}" ${senhaNova?'minlength="8" aria-describedby="contaSenhaDica"':''}>
-        <button type="button" class="iconbtn senha__ver" id="contaVer" aria-pressed="false"
-          aria-label="${L('Mostrar senha','Show password')}">${ic('olho',20)}</button>
+        ${verBtn('contaSenha')}
       </div>
       ${senhaNova?`<span class="hint" id="contaSenhaDica">${L('Pelo menos 8 caracteres.','At least 8 characters.')}</span>`:''}
     </div>`:''}
@@ -509,14 +531,14 @@ function pintarConta(email = ''){
   $$('[data-modo]', body).forEach(b=>b.addEventListener('click', ()=>{
     if($('#contaEmail')) contaEmailMemo = $('#contaEmail').value.trim();
   }));
-  const ver = $('#contaVer'), senha = $('#contaSenha');
-  ver && ver.addEventListener('click', ()=>{
+  $$('.senha__ver', body).forEach(ver=>ver.addEventListener('click', ()=>{
+    const senha = document.getElementById(ver.dataset.para);
     const mostra = senha.type === 'password';
     senha.type = mostra ? 'text' : 'password';
     ver.setAttribute('aria-pressed', String(mostra));
     ver.setAttribute('aria-label', mostra ? L('Ocultar senha','Hide password') : L('Mostrar senha','Show password'));
     ver.innerHTML = ic(mostra ? 'olhoOff' : 'olho', 20);
-  });
+  }));
 
   const form = $('#contaForm'), erro = $('#contaErro'), ok = $('.conta__ok', form);
   const falha = (txt, campo) => {
@@ -526,11 +548,13 @@ function pintarConta(email = ''){
   };
   form.addEventListener('submit', async ev=>{
     ev.preventDefault();
-    const em = $('#contaEmail'), se = $('#contaSenha');
-    const vEmail = em ? em.value.trim() : '', vSenha = se ? se.value : '';
+    const em = $('#contaEmail'), se = $('#contaSenha'), at = $('#contaAtual');
+    const vEmail = em ? em.value.trim() : '', vSenha = se ? se.value : '', vAtual = at ? at.value : '';
     if(em && !EMAIL_RE.test(vEmail)) return falha(L('Digite um e-mail válido, como nome@exemplo.com.','Enter a valid email, like name@example.com.'), em);
+    if(at && !vAtual) return falha(L('Digite a senha atual.','Enter your current password.'), at);
     if(se && !vSenha) return falha(L('Digite a senha.','Enter your password.'), se);
     if(se && senhaNova && vSenha.length < 8) return falha(L('A senha precisa de pelo menos 8 caracteres.','The password needs at least 8 characters.'), se);
+    if(at && vSenha === vAtual) return falha(L('A nova senha precisa ser diferente da atual.','The new password must be different from the current one.'), se);
     falha('');
     const rotulo = ok.textContent;
     ok.disabled = true; ok.textContent = L('Aguarde…','Please wait…');
@@ -546,6 +570,16 @@ function pintarConta(email = ''){
       } else if(m==='esqueci'){
         await pedirNovaSenha(vEmail);
         mostrarAviso('enviado', vEmail);
+      } else if(m==='trocar'){
+        try{ await confirmarSenhaAtual(vAtual); }
+        catch(e){
+          ok.disabled = false; ok.textContent = rotulo;
+          if(e.rede) return falha(msgErro(e));
+          return falha(L('Senha atual incorreta.','Incorrect current password.'), at);
+        }
+        await definirSenha(vSenha);
+        sairDaPaginaConta('#/ajustes');
+        toast(L('Senha alterada','Password changed'), L('Use a senha nova da próxima vez que entrar.','Use the new password next time you sign in.'), 'conta');
       } else if(m==='novaSenha'){
         await definirSenha(vSenha);
         sairDaPaginaConta();

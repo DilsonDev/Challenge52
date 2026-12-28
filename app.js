@@ -1874,7 +1874,7 @@ function route(){
   if(mc){                                   // entrar, criar conta, recuperar e trocar senha
     const em=$('#contaEmail'); if(em) contaEmailMemo=em.value.trim();   // troca de idioma não apaga
     app.classList.remove('same-route','slide-next','slide-prev');
-    app.innerHTML=viewConta(); bindConta(mc);
+    app.innerHTML=viewConta(mc); bindConta(mc);
     $$('#nav a, #tabbar a').forEach(a=>{ a.classList.remove('on'); a.setAttribute('aria-current','false'); });
     window.scrollTo({top:0,behavior:'instant'});
     lastRouteKey='conta';
