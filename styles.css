@@ -48,6 +48,9 @@
   /* a paleta nos valores exatos, onde contraste de texto não depende dela: marca (logotipo é
      exceção do WCAG 1.4.3) e confete — Shamrock, Lobster pink, Peach fuzz, Muted olive, Granite */
   --brand-bg:#372549; --brand-fg:#EACDC2;      /* Midnight Violet com Almond Silk (9,2:1) */
+  /* intensidades do grid de atividade: escolhidas para o número do dia passar 4,5:1 em todas
+     (do 1 ao 3 com on-surface, o 4 com on-primary) */
+  --hl1:25%; --hl2:50%; --hl3:70%; --hl3-fg:var(--on-surface);
   --fx-1:#774C60; --fx-2:#B75D69; --fx-3:#EACDC2; --fx-4:#372549; --fx-5:#9C7A8A; --fx-6:#266A53;
 
   /* ── Tipo (TypeScaleTokens: tamanho / altura de linha / peso / tracking) ── */
@@ -136,6 +139,9 @@
   --success-container:#1E4F3E;    --on-success-container:#BDEDD9;
   --contorno-bg:var(--surface-container-highest);
   --brand-bg:#EACDC2; --brand-fg:#372549;      /* no escuro a marca inverte, como a primária */
+  /* no escuro o meio da escala não dá contraste com nenhum texto: 1 e 2 ficam escuros (on-surface),
+     3 e 4 claros (on-primary) */
+  --hl1:15%; --hl2:32%; --hl3:66%; --hl3-fg:var(--on-primary);
   --fx-1:#EACDC2; --fx-4:#F0A4AC; --fx-6:#90D4B9;
 }
 
@@ -622,14 +628,23 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .hgrid{--largo:0; display:grid; gap:4px; justify-content:center;
   grid-template-columns:auto repeat(7,minmax(0,30px)); grid-template-rows:auto}
 .hcell{grid-column:calc(var(--d) + 2); grid-row:calc(var(--w) + 2); aspect-ratio:1; min-width:0;
-  padding:0; border:0; border-radius:4px; cursor:pointer; background:var(--surface-container-highest)}
+  padding:0; border:0; border-radius:4px; cursor:pointer; background:var(--surface-container-highest);
+  display:grid; place-items:center; font:500 12px/1 var(--font); font-variant-numeric:tabular-nums;
+  color:var(--on-surface-variant)}
+/* número do dia legível em cada intensidade: claro sobre os tons fortes, escuro sobre os fracos */
+.hcell[data-l="1"],.hcell[data-l="2"]{color:var(--on-surface)}
+.hcell[data-l="3"]{color:var(--hl3-fg)}
+.hcell[data-l="4"]{color:var(--on-primary)}
 /* a janela usa surface-container-high: o "vazio" do card sumiria aqui */
 .hcell[data-l="0"]{background:color-mix(in srgb,var(--on-surface) 10%,transparent)}
-.hcell[data-l="1"]{background:color-mix(in srgb,var(--primary) 28%,transparent)}
-.hcell[data-l="2"]{background:color-mix(in srgb,var(--primary) 52%,transparent)}
-.hcell[data-l="3"]{background:color-mix(in srgb,var(--primary) 76%,transparent)}
+.hcell[data-l="1"]{background:color-mix(in srgb,var(--primary) var(--hl1),transparent)}
+.hcell[data-l="2"]{background:color-mix(in srgb,var(--primary) var(--hl2),transparent)}
+.hcell[data-l="3"]{background:color-mix(in srgb,var(--primary) var(--hl3),transparent)}
 .hcell[data-l="4"]{background:var(--primary)}
-.hcell.today{box-shadow:inset 0 0 0 2px var(--on-surface)}
+/* hoje: anel na terciária e número em negrito; a seleção é o contorno externo */
+.hcell.today{box-shadow:inset 0 0 0 2px var(--tertiary); font-weight:800}
+.hlegenda{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap}
+.hlegenda__hoje{width:12px; height:12px; border-radius:3px; margin-left:10px; box-shadow:inset 0 0 0 2px var(--tertiary)}
 .hcell:hover{filter:brightness(.92)}
 .dark .hcell:hover{filter:brightness(1.25)}
 .hcell.is-sel{outline:2.5px solid var(--on-surface); outline-offset:1.5px}
@@ -640,7 +655,7 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 @container hg (min-width:560px){
   .hgrid{--largo:1; justify-content:stretch;
     grid-template-columns:auto repeat(var(--cols),minmax(0,1fr)); grid-template-rows:auto}
-  .hcell{grid-column:calc(var(--w) + 2); grid-row:calc(var(--d) + 2)}
+  .hcell{grid-column:calc(var(--w) + 2); grid-row:calc(var(--d) + 2); font-size:10px}
   .hwd{grid-column:1; grid-row:calc(var(--d) + 2); text-align:right; padding:0 6px 0 0; align-self:center}
   .hmo{grid-row:1; grid-column:calc(var(--w) + 2) / span 3; padding:0 0 2px; text-align:left}
 }
@@ -656,9 +671,9 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
 .hmes__nome::first-letter{text-transform:uppercase}
 .hmes__v{text-align:right; color:var(--on-surface-variant); font-variant-numeric:tabular-nums}
 .hmes__v b{color:var(--on-surface); font-weight:600}
-.heat i[data-l="1"],.heatkey i[data-l="1"]{background:color-mix(in srgb,var(--primary) 28%,transparent)}
-.heat i[data-l="2"],.heatkey i[data-l="2"]{background:color-mix(in srgb,var(--primary) 52%,transparent)}
-.heat i[data-l="3"],.heatkey i[data-l="3"]{background:color-mix(in srgb,var(--primary) 76%,transparent)}
+.heat i[data-l="1"],.heatkey i[data-l="1"]{background:color-mix(in srgb,var(--primary) var(--hl1),transparent)}
+.heat i[data-l="2"],.heatkey i[data-l="2"]{background:color-mix(in srgb,var(--primary) var(--hl2),transparent)}
+.heat i[data-l="3"],.heatkey i[data-l="3"]{background:color-mix(in srgb,var(--primary) var(--hl3),transparent)}
 .heat i[data-l="4"],.heatkey i[data-l="4"]{background:var(--primary)}
 .heat i.today{box-shadow:0 0 0 1.5px var(--on-surface)}
 .heatkey{display:flex; align-items:center; gap:4px; font:var(--label-s); color:var(--on-surface-variant)}

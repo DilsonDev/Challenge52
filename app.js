@@ -1040,7 +1040,8 @@ const dataBR = (k, opt) => new Date(k+'T12:00:00').toLocaleDateString('pt-BR', o
 
 function heatmap(){
   const H=heatData();
-  const cells=H.days.map(x=>`<i data-l="${x.l}" class="${x.k===today()?'today':''}" style="--c:${x.i}"></i>`);
+  const cells=H.days.map(x=>`<i data-l="${x.l}" class="${x.k===today()?'today':''}" style="--c:${x.i}"
+    title="${dataBR(x.k)}${x.k===today()?' (hoje)':''}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}"></i>`);
   // 188 células coloridas não dizem nada a quem não vê: o resumo é a alternativa textual
   const resumo = H.ativos
     ? `Atividade dos últimos 6 meses: ${H.ativos} dia${H.ativos>1?'s':''} com registro, `+
@@ -1109,10 +1110,11 @@ function heatDetail(){
       ${H.days.map(x=>`<button type="button" class="hcell${x.k===hoje?' today':''}${x.k===heatSel?' is-sel':''}"
         data-l="${x.l}" data-i="${x.i}" data-k="${x.k}" style="--w:${x.w};--d:${x.d}"
         tabindex="${x.k===heatSel?0:-1}"
-        aria-label="${esc(dataBR(x.k,{weekday:'long',day:'numeric',month:'long'}))}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}${x.k===hoje?', hoje':''}"></button>`).join('')}
+        title="${esc(dataBR(x.k,{weekday:'short',day:'numeric',month:'short'}))}${x.k===hoje?' (hoje)':''}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}"
+        aria-label="${esc(dataBR(x.k,{weekday:'long',day:'numeric',month:'long'}))}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}${x.k===hoje?', hoje':''}">${Number(x.k.slice(8))}</button>`).join('')}
     </div>
     <div class="between hgrid__foot">
-      <span class="t-xs caption">Cada quadrado é um dia</span>
+      <span class="t-xs caption hlegenda">O número é o dia do mês <span class="hlegenda__hoje" aria-hidden="true"></span> Hoje</span>
       <span class="heatkey" aria-hidden="true">menos
         <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
       mais</span>
