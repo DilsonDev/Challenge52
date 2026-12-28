@@ -2536,6 +2536,8 @@ function applyTheme(){
   const t = DB.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   document.documentElement.classList.toggle('dark', t==='dark');
   $('#btnTheme').innerHTML = ic(t==='dark'?'sun':'moon',18);
+  // a barra do navegador (no iPhone, a faixa do relógio) acompanha o tema do app, não o do sistema
+  $$('meta[name="theme-color"]').forEach(m=>{ m.removeAttribute('media'); m.content = t==='dark' ? '#1A1423' : '#FBF8FE'; });
 }
 
 $('#btnChallenges').addEventListener('click',openChallenges);
