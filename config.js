@@ -6,6 +6,6 @@
    supabase/schema.sql. NUNCA coloque aqui a chave "secret" ou "service_role".
    Com os dois vazios, o app funciona como antes, sem conta. */
 window.C52_SUPABASE = {
-  url: '',
-  key: '',
+  url: 'https://qseasubjvnamnyboipue.supabase.co',
+  key: 'sb_publishable_20pAeQWQhXsWIH_P_b8X-g_V29AVHLz',
 };
