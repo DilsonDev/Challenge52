@@ -1111,10 +1111,10 @@ function heatDetail(){
         data-l="${x.l}" data-i="${x.i}" data-k="${x.k}" style="--w:${x.w};--d:${x.d}"
         tabindex="${x.k===heatSel?0:-1}"
         title="${esc(dataBR(x.k,{weekday:'short',day:'numeric',month:'short'}))}${x.k===hoje?' (hoje)':''}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}"
-        aria-label="${esc(dataBR(x.k,{weekday:'long',day:'numeric',month:'long'}))}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}${x.k===hoje?', hoje':''}">${Number(x.k.slice(8))}</button>`).join('')}
+        aria-label="${esc(dataBR(x.k,{weekday:'long',day:'numeric',month:'long'}))}: ${x.v?nf(x.v)+' desenho'+(x.v>1?'s':''):'nenhum desenho'}${x.k===hoje?', hoje':''}"><span>${Number(x.k.slice(8))}</span></button>`).join('')}
     </div>
     <div class="between hgrid__foot">
-      <span class="t-xs caption hlegenda">O número é o dia do mês <span class="hlegenda__hoje" aria-hidden="true"></span> Hoje</span>
+      <span class="t-xs caption hlegenda">Passe o mouse ou toque em um dia para ver a data <span class="hlegenda__hoje" aria-hidden="true"></span> Hoje</span>
       <span class="heatkey" aria-hidden="true">menos
         <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>
       mais</span>

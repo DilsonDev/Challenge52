@@ -632,6 +632,9 @@ main{max-width:1040px; margin:0 auto; padding:16px var(--gutter) 64px}
   display:grid; place-items:center; font:500 12px/1 var(--font); font-variant-numeric:tabular-nums;
   color:var(--on-surface-variant)}
 /* número do dia legível em cada intensidade: claro sobre os tons fortes, escuro sobre os fracos */
+/* o número só aparece em hoje e no dia sob o mouse ou o foco: todos juntos era informação demais */
+.hcell>span{opacity:0; transition:opacity var(--effects-d) var(--effects)}
+.hcell.today>span,.hcell:hover>span,.hcell:focus-visible>span{opacity:1}
 .hcell[data-l="1"],.hcell[data-l="2"]{color:var(--on-surface)}
 .hcell[data-l="3"]{color:var(--hl3-fg)}
 .hcell[data-l="4"]{color:var(--on-primary)}
