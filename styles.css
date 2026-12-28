@@ -884,6 +884,16 @@ body.keys-off .foot__letters{display:none}
 .alert__btn--destructive{color:var(--error)}
 .modal__body{padding:16px 24px}
 .modal__foot{padding:8px 24px 24px; display:flex; justify-content:flex-end; gap:8px}
+/* celular: 16px nas laterais e no fim de toda janela (sheet e alerta). Fica depois das regras
+   base para vencer na cascata; o topo do sheet mantém espaço para a alça de arrasto. */
+@media (max-width:833px){
+  .modal__head{padding:36px 16px 0}
+  .modal__body{padding:16px}
+  .modal__foot{padding:8px 16px 16px}
+  .modal.modal--alert{padding:16px}
+  .alert__body{padding:16px 16px 0}
+  .alert__actions{padding:16px}
+}
 /* botão de ícone padrão (fechar): 40px, sem contêiner */
 .iconbtn{width:40px; height:40px; display:grid; place-items:center; border:0; border-radius:50%;
   background:transparent; color:var(--on-surface-variant); cursor:pointer; flex-shrink:0;
