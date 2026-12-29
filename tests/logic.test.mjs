@@ -568,6 +568,17 @@ test('alterar senha: confere a senha atual antes de trocar', async () => {
   assert.equal(sem('modoConta("alterar-senha")'), 'entrar', 'sem login vai para entrar');
 });
 
+test('grade de estudos: visitante vê as 52 semanas e as metas dos 4 níveis, sem desafio', () => {
+  const { js } = criarApp();
+  assert.equal(js('S'), null);
+  const grade = js('viewGrade()');
+  assert.equal((grade.match(/href="#\/semana\/\d+"/g) || []).length, 52);
+  const sem = js('viewSemanaGrade(1)');
+  assert.match(sem, /Hardcore[\s\S]*Light/);
+  assert.match(sem, /data-img="0"/, 'tem as páginas de material');
+  assert.match(js('viewSemanaGrade(99)'), /Semana não encontrada/);
+});
+
 test('sincronização: sem config.js preenchido, nada de conta', () => {
   const { js } = criarApp();
   assert.equal(js('contaAtiva()'), false);

@@ -806,6 +806,7 @@ function viewEmpty(){
     <div class="actions actions--cta" style="margin-top:26px">
       ${antigos?`<button class="btn btn--neutral btn--lg" id="emptyOpen">${ic('layers')} ${L('Meus desafios','My challenges')}</button>`:''}
       ${typeof contaInicial==='function' ? contaInicial() : ''}
+      <a class="btn btn--neutral btn--lg" href="#/grade">${ic('map')} ${L('Ver a grade de estudos','See the study plan')}</a>
       <button class="btn btn--neutral btn--lg" id="emptyImport">${ic('upload')} ${L('Importar progresso','Import progress')}</button>
       <button class="btn btn--lg" id="startBtn">${ic('plus')} ${L('Começar o desafio','Start the challenge')}</button>
     </div>
@@ -1539,6 +1540,139 @@ function viewSemana(n){
   </div>`;
 }
 
+/* ═══════════════════ grade de estudos (visitante) ═══════════════════ */
+/* Quem ainda não tem desafio vê a grade inteira, só para leitura, sem login: meses, semanas,
+   metas de cada nível e as páginas de material. É para decidir se quer fazer o desafio. */
+/* A lista de exercícios só aparece no card quando acrescenta algo ao título da semana. */
+const normTxt = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const exDiferente = w => { const tit=normTxt(wTitle(w)); return !w.ex.every(e=>tit.includes(normTxt(exName(e)))); };
+const ctaComecar = () => `<button class="btn" data-comecar>${ic('plus',18)} ${L('Começar o desafio','Start the challenge')}</button>`;
+function viewGrade(){
+  const tot=LEVELS.map((_,li)=>WEEKS.reduce((s,w)=>s+w.ex.reduce((a,e)=>a+(e.t[li]||0),0),0));
+  return `<div class="stack">
+  <a class="btn btn--ghost grade__voltar" href="#/painel">${ic('left',18)} ${L('Início','Home')}</a>
+  <header class="pagehead rv">
+    <p class="eyebrow">${L('Grade de estudos','Study plan')}</p>
+    <h1 class="h-xl">${L('52 semanas, 12 meses','52 weeks, 12 months')}</h1>
+    <p class="lede lede--full">${L(`Cada semana tem exercícios com meta de volume e páginas de prompt do material original. `+
+      `Você escolhe o nível ao começar: de ${nf(tot[3])} desenhos no ano (Light) a ${nf(tot[0])} (Hardcore). Abra uma semana para ver os detalhes.`,
+      `Each week has exercises with a volume goal and prompt pages from the original material. `+
+      `You pick the level when you start: from ${nf(tot[3])} drawings a year (Light) to ${nf(tot[0])} (Hardcore). Open a week to see the details.`)}</p>
+    <div class="actions" style="margin-top:18px">${ctaComecar()}</div>
+  </header>
+  ${MONTHS.map((m,mi)=>{
+    const ws=WEEKS.filter(w=>w.month===m.n);
+    return `<section class="monthsec rv" id="m${m.n}" style="--i:${1+mi*0.3}">
+      <div class="monthsec__head">
+        <div class="row" style="gap:12px">
+          <span class="avatar avatar--lg avatar--sq">${String(m.n).padStart(2,'0')}</span>
+          <div>
+            <h2 class="h-sm">${esc(mTitle(m))}</h2>
+            <p class="m-0 t-sm caption">${L(`${esc(m.en)} · semanas ${m.first}–${m.last}`,`Weeks ${m.first}–${m.last}`)}</p>
+          </div>
+        </div>
+        <p class="t-sm caption" style="margin:12px 0 0">${esc(mDesc(m))}</p>
+      </div>
+      <div class="cardgrid">
+      ${ws.map(w=>`<a class="wk" href="#/semana/${w.n}"
+          aria-label="${L(`Semana ${w.n}: ${esc(wTitle(w))}`,`Week ${w.n}: ${esc(wTitle(w))}`)}">
+          <div class="wk__top"><span class="avatar avatar--sm">${String(w.n).padStart(2,'0')}</span></div>
+          <div class="wk__t">${esc(wTitle(w))}</div>
+          ${exDiferente(w)?`<p class="m-0 t-xs caption grade__ex">${w.ex.map(e=>esc(exName(e))).join(' · ')}</p>`:''}
+        </a>`).join('')}
+      </div>
+    </section>`;
+  }).join('')}
+  <div class="actions actions--cta rv">${ctaComecar()}</div>
+  </div>`;
+}
+function viewSemanaGrade(n){
+  const w=week(n);
+  if(!w) return `<div class="stack">${vazio({ icone:'map', titulo:L('Semana não encontrada','Week not found'),
+    texto:L('O desafio tem as semanas 1 a 52.','The challenge has weeks 1 to 52.'),
+    acao:`<a class="btn" href="#/grade">${ic('map',18)} ${L('Ver a grade','See the plan')}</a>` })}</div>`;
+  const m=MONTHS[w.month-1], prev=w.n>1?w.n-1:null, next=w.n<52?w.n+1:null;
+  const somas=LEVELS.map((_,li)=>w.ex.reduce((a,e)=>a+(e.t[li]||0),0));
+  return `<div class="stack">
+  <div class="between rv">
+    <span class="pill pill--accent">${L('Mês','Month')} ${m.n} · ${esc(mTitle(m))}</span>
+    <div class="gap-6 actions semnav">
+      <a class="btn btn--ghost btn--sm semnav__mapa" href="#/grade">${ic('map',16)} ${L('Grade','Plan')}</a>
+      <span class="t-sm caption num" style="margin:0 4px">${w.n} / 52</span>
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${prev||1}"
+         ${prev?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="${L('Semana anterior','Previous week')}">${ic('left',16)}</a>
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${next||52}"
+         ${next?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="${L('Próxima semana','Next week')}">${ic('right',16)}</a>
+    </div>
+  </div>
+
+  <section class="card rv" style="--i:1"><div class="card__body">
+    <div class="row" style="gap:16px;align-items:flex-start">
+      <span class="avatar avatar--xl avatar--sq" style="font-size:24px">${String(w.n).padStart(2,'0')}</span>
+      <div style="flex:1;min-width:0">
+        <p class="m-0 eyebrow" style="margin-bottom:6px">${L('Semana','Week')} ${w.n}</p>
+        <h1 class="h-lg">${esc(wTitle(w))}</h1>
+      </div>
+    </div>
+    <p class="t-lg" style="margin:20px 0 0">${esc(wDesc(w))}</p>
+  </div></section>
+
+  <section class="rv" style="--i:2">
+    <h2 class="eyebrow" style="margin:0 0 12px">${L('Metas de volume por nível','Volume goals by level')}</h2>
+    <div class="tblwrap" role="region" aria-label="${L('Metas de volume por nível','Volume goals by level')}" tabindex="0"><table class="tbl">
+      <thead><tr><th>${L('Exercício','Exercise')}</th>${LEVELS.map(l=>`<th class="r">${l.label}</th>`).join('')}</tr></thead>
+      <tbody>
+      ${w.ex.map(e=>`<tr><td>${esc(exName(e))}${lang()==='pt'?`<div class="t-xs caption">${esc(e.en)}</div>`:''}</td>
+        ${LEVELS.map((_,li)=>`<td class="r num">${nf(e.t[li]||0)}</td>`).join('')}</tr>`).join('')}
+      <tr class="grade__total"><td>${L('Total da semana','Week total')}</td>${somas.map(s=>`<td class="r num">${nf(s)}</td>`).join('')}</tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="card rv"><div class="card__head between">
+      <div class="gap-10 row">
+        <span class="avatar avatar--md avatar--neutral">${ic('image')}</span>
+        <div><h2 class="h-xs">${L('Material de estudo','Study material')}</h2>
+          <p class="m-0 t-xs caption">${L('Páginas originais de prompt e exemplos, em inglês','Original prompt pages and examples')}</p></div>
+      </div>
+      <span class="pill pill--neutral">${w.imgs.length} ${L('páginas','pages')}</span>
+    </div>
+    <div class="card__body"><div class="prompts">
+      ${w.imgs.map((f,i)=>`<figure class="m-0 prompt" data-img="${i}" role="button" tabindex="0"
+        aria-label="${L('Abrir página','Open page')} ${i+1}">
+        <img src="prompts/thumbs/${f}"
+          srcset="prompts/thumbs/${f} 320w, prompts/thumbs640/${f} 640w, prompts/${f} 1188w"
+          sizes="(max-width:400px) 90vw, (max-width:833px) 45vw, 200px"
+          width="320" height="388" decoding="async" loading="lazy"
+          alt="${L(`Página de prompt ${i+1} da semana ${w.n}`,`Prompt page ${i+1} of week ${w.n}`)}">
+        <figcaption>${L(`Página ${i+1} de ${w.imgs.length}`,`Page ${i+1} of ${w.imgs.length}`)}</figcaption></figure>`).join('')}
+    </div></div>
+  </section>
+
+  <section class="card card--hero rv"><div class="card__body grade__cta">
+    <div>
+      <h2 class="h-sm">${L('Quer fazer o desafio?','Want to take the challenge?')}</h2>
+      <p class="m-0 t-sm">${L('O app acompanha suas metas, seu progresso e suas conquistas nas 52 semanas.',
+        'The app tracks your goals, progress and achievements across the 52 weeks.')}</p>
+    </div>
+    ${ctaComecar()}
+  </div></section>
+
+  <nav class="actions actions--cta rv" aria-label="${L('Outras semanas','Other weeks')}">
+    ${prev?`<a class="btn btn--neutral" href="#/semana/${prev}">${ic('left',18)} ${L('Semana','Week')} ${prev}</a>`:''}
+    ${next?`<a class="btn btn--neutral" href="#/semana/${next}">${L('Semana','Week')} ${next} ${ic('right',18)}</a>`:''}
+  </nav>
+  </div>`;
+}
+function bindGrade(n){
+  $$('[data-comecar]').forEach(b=>b.addEventListener('click',openOnboard));
+  const w=n?week(n):null; if(!w) return;
+  $$('[data-img]').forEach(b=>{
+    const open=()=>openLb(w, Number(b.dataset.img));
+    b.addEventListener('click',open);
+    b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+  });
+}
+
 /* ═══════════════════ view · conquistas ═══════════════════ */
 function viewConquistas(){
   const unlocked=BADGES.filter(b=>S.badges[b.id]).length, st=streak(), rk=rank();
@@ -1867,7 +2001,7 @@ const ROTAS = ['semana','mapa','conquistas','guia','ajustes'];
 function route(){
   flushNotes();                             // nenhuma nota pendente se perde num re-render
   const h=(location.hash||'#/painel').replace(/^#\//,'').split('/');
-  const app=$('#app'); let name=ROTAS.includes(h[0]) ? h[0] : 'painel';
+  const app=$('#app'); let name=ROTAS.includes(h[0]) ? h[0] : h[0]==='grade' ? 'mapa' : 'painel';
   timerCtx={week:null};
   document.body.classList.toggle('no-challenge', !S);
   const mc = typeof modoConta==='function' ? modoConta(h[0]) : null;
@@ -1882,6 +2016,15 @@ function route(){
   }
   if(typeof contaInfo!=='undefined') contaInfo=null;
   document.title = L('Challenge 52 · Diário de Treino','Challenge 52 · Training Log');
+  if(!S && (h[0]==='grade' || h[0]==='semana')){   // sem desafio: grade de estudos só para leitura
+    const n = h[0]==='semana' ? Number(h[1]) : 0;
+    app.classList.remove('same-route','slide-next','slide-prev');
+    app.innerHTML = n ? viewSemanaGrade(n) : viewGrade(); bindGrade(n);
+    $$('#nav a, #tabbar a').forEach(a=>a.classList.remove('on'));
+    window.scrollTo({top:0,behavior:'instant'});
+    lastRouteKey='';
+    return;
+  }
   if(!S){                                   // sem desafio ativo: só a tela de início
     app.innerHTML=viewEmpty(); bindEmpty();
     $$('#nav a, #tabbar a').forEach(a=>a.classList.remove('on'));

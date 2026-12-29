@@ -837,6 +837,11 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
 .conta__aviso{display:flex; flex-direction:column; gap:12px; align-items:flex-start; color:var(--on-surface)}
 .conta__aviso>.ic{color:var(--primary)}
 .conta__acoes{justify-content:flex-end; margin-top:20px}
+/* grade de estudos (visitante) */
+.grade__voltar{align-self:flex-start; margin:0 0 -8px -12px; gap:4px}
+.grade__ex{margin-top:auto; line-height:1.45}
+.grade__total td{font-weight:600}
+.grade__cta{display:flex; align-items:center; justify-content:space-between; gap:16px 24px; flex-wrap:wrap}
 /* páginas de conta: coluna estreita e centrada */
 .conta-pg{max-width:440px; margin:24px auto 48px; display:flex; flex-direction:column; gap:12px}
 .conta-pg__voltar{align-self:flex-start; margin-left:-12px; gap:4px}
