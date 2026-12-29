@@ -24,9 +24,9 @@ const L   = (pt, en) => lang()==='en' ? en : pt;
 const loc = () => L('pt-BR','en-US');
 /* conteúdo do material: título e texto de mês e semana, nome do exercício */
 const mTitle = m => L(m.title, (EN.titles.months||{})[m.n] || m.en);
-const mDesc  = m => L(m.desc,  EN.months[m.n] || m.desc);
+const mDesc  = m => L(m.desc,  EN.months[m.n] || m.descEn || m.desc);
 const wTitle = w => L(w.title, (EN.titles.weeks||{})[w.n] || w.en);
-const wDesc  = w => L(w.desc,  EN.weeks[w.n] || w.desc);
+const wDesc  = w => L(w.desc,  EN.weeks[w.n] || w.descEn || w.desc);
 const exName = e => L(e.name, e.en);
 
 const LEVELS = [
@@ -51,39 +51,101 @@ const LEVEL_TOTALS = LEVELS.map((l,i)=>WEEKS.reduce((a,w)=>a+w.ex.reduce((b,e)=>
    semanas dos perfis escolhidos (pode escolher mais de um). Lista vazia = ilustração completa,
    as 52 semanas — é o que vale para desafios criados antes dos perfis. As semanas mantêm o
    número original (bate com as páginas de prompt "WEEK 23"). */
+/* Projetos finais dos perfis (não estão no material original). Cada perfil termina num
+   objetivo: Pintura usa a semana 52 do material; os outros, as semanas 53–56 abaixo, num
+   "mês 13". Metas por nível, na ordem de LEVELS: Hardcore, Heavy, Standard, Light. */
+const MES_FINAL = { n:13, title:'Projeto final', en:'Final project', first:53, last:56,
+  desc:'O fechamento do seu perfil: um projeto seu que junta o que você estudou nas semanas anteriores.',
+  descEn:'The close of your profile: a project of your own that brings together what you studied in the previous weeks.' };
+const FINAIS = [
+  { n:53, month:13, title:'Projeto final: personagem original', en:'Final project: original character', imgs:[],
+    desc:'A última semana do perfil é para criar um personagem seu com o que você estudou. Comece com miniaturas de silhueta '+
+      'para achar um shape forte e fácil de reconhecer. Escolha a melhor ideia e desenvolva poses e expressões, com atenção ao '+
+      'gesto, à construção e à anatomia. Termine com uma ilustração do personagem em pose, com roupa e cabelo resolvidos.',
+    descEn:'The last week of the profile is for creating a character of your own with what you studied. Start with silhouette '+
+      'thumbnails to find a strong, readable shape. Pick the best idea and develop poses and expressions, paying attention to '+
+      'gesture, construction and anatomy. Finish with an illustration of the character in a pose, with clothing and hair resolved.',
+    ex:[ { name:'Miniaturas de silhueta do personagem', en:'Character silhouette thumbnails', t:[30,20,10,5] },
+         { name:'Poses e expressões do personagem', en:'Character poses and expressions', t:[10,6,4,2] },
+         { name:'Ilustração final do personagem', en:'Final character illustration', t:[1,1,1,1] } ] },
+  { n:54, month:13, title:'Projeto final: criatura original', en:'Final project: original creature', imgs:[],
+    desc:'Crie uma criatura sua, misturando o que você estudou de animais reais. Comece com miniaturas de silhueta, combine partes '+
+      'de animais diferentes e teste proporções. Resolva a construção e a anatomia da melhor ideia em estudos de pose e termine '+
+      'com uma ilustração da criatura no ambiente dela.',
+    descEn:'Create a creature of your own, mixing what you studied from real animals. Start with silhouette thumbnails, combine parts '+
+      'of different animals and test proportions. Work out the construction and anatomy of the best idea in pose studies and finish '+
+      'with an illustration of the creature in its environment.',
+    ex:[ { name:'Miniaturas de silhueta da criatura', en:'Creature silhouette thumbnails', t:[30,20,10,5] },
+         { name:'Estudos de construção e anatomia da criatura', en:'Creature construction and anatomy studies', t:[10,6,4,2] },
+         { name:'Ilustração final da criatura', en:'Final creature illustration', t:[1,1,1,1] } ] },
+  { n:55, month:13, title:'Projeto final: cenário completo', en:'Final project: finished environment', imgs:[],
+    desc:'Crie um cenário seu do começo ao fim. Comece com miniaturas de composição em poucos valores para decidir o enquadramento '+
+      'e o ponto focal. Na melhor ideia, resolva em estudos a perspectiva e os elementos principais: arquitetura, natureza e '+
+      'texturas. Termine com a ilustração do cenário, com profundidade e leitura clara.',
+    descEn:'Create an environment of your own from start to finish. Start with composition thumbnails in a few values to settle the '+
+      'framing and the focal point. On the best idea, work out the perspective and the main elements in studies: architecture, '+
+      'nature and textures. Finish with the environment illustration, with depth and a clear read.',
+    ex:[ { name:'Miniaturas de composição do cenário', en:'Environment composition thumbnails', t:[30,20,10,5] },
+         { name:'Estudos de perspectiva e elementos do cenário', en:'Environment perspective and element studies', t:[10,6,4,2] },
+         { name:'Ilustração final do cenário', en:'Final environment illustration', t:[1,1,1,1] } ] },
+  { n:56, month:13, title:'Projeto final: design de prop ou veículo', en:'Final project: prop or vehicle design', imgs:[],
+    desc:'Crie o design de um objeto ou veículo seu. Comece com miniaturas de silhueta para explorar formas diferentes. Na melhor '+
+      'ideia, faça uma folha de design com vistas em perspectiva e detalhes de função e material. Termine com uma ilustração do '+
+      'objeto ou veículo em uso ou no ambiente dele.',
+    descEn:'Design an object or vehicle of your own. Start with silhouette thumbnails to explore different forms. On the best idea, '+
+      'make a design sheet with perspective views and details of function and material. Finish with an illustration of the object '+
+      'or vehicle in use or in its environment.',
+    ex:[ { name:'Miniaturas de silhueta do design', en:'Design silhouette thumbnails', t:[30,20,10,5] },
+         { name:'Folha de design: vistas e detalhes', en:'Design sheet: views and details', t:[6,4,3,2] },
+         { name:'Ilustração final do prop ou veículo', en:'Final prop or vehicle illustration', t:[1,1,1,1] } ] },
+];
+const TODAS = WEEKS.concat(FINAIS);
+const MESES_TODOS = MONTHS.concat([MES_FINAL]);
+const mesDe = n => MESES_TODOS.find(m=>m.n===n);
+const rotuloMes = m => m.n===MES_FINAL.n ? mTitle(m) : `${L('Mês','Month')} ${m.n} · ${mTitle(m)}`;
+
+/* Perfil de artista: o que a pessoa quer aprender a desenhar. O desafio tem só as semanas dos
+   perfis escolhidos (um ou mais) e termina no objetivo final de cada um. Lista vazia só existe
+   em desafios criados antes dos perfis: esses seguem com as 52 semanas do material. */
 const PERFIS = [
-  { id:'personagens', ic:'pessoa', pt:'Personagens', en:'Characters',
+  { id:'personagens', ic:'pessoa', pt:'Personagens', en:'Characters', final:53,
     d:'Figura humana, rostos, gesto, anatomia, roupas e cabelo.',
     de:'Human figure, faces, gesture, anatomy, clothing and hair.',
-    w:[5,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,34,36,43] },
-  { id:'criaturas', ic:'paw', pt:'Animais e criaturas', en:'Animals and creatures',
+    obj:'criar um personagem original.', objEn:'create an original character.',
+    w:[5,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,34,36,43,53] },
+  { id:'criaturas', ic:'paw', pt:'Animais e criaturas', en:'Animals and creatures', final:54,
     d:'Construção, forma, gesto e anatomia de animais, e textura de pelo.',
     de:'Animal construction, form, gesture and anatomy, plus fur texture.',
-    w:[5,7,10,14,15,16,27,28,29,30,31,36] },
-  { id:'cenarios', ic:'paisagem', pt:'Cenários e ambientes', en:'Environments',
+    obj:'criar uma criatura original.', objEn:'create an original creature.',
+    w:[5,7,10,14,15,16,27,28,29,30,31,36,54] },
+  { id:'cenarios', ic:'paisagem', pt:'Cenários e ambientes', en:'Environments', final:55,
     d:'Perspectiva, texturas, natureza, arquitetura e composição.',
     de:'Perspective, textures, nature, architecture and composition.',
-    w:[1,2,3,4,6,9,37,38,39,40,41,42,43,44] },
-  { id:'objetos', ic:'objeto', pt:'Objetos, veículos e props', en:'Props and vehicles',
+    obj:'criar um cenário completo.', objEn:'create a finished environment.',
+    w:[1,2,3,4,6,9,37,38,39,40,41,42,43,44,55] },
+  { id:'objetos', ic:'objeto', pt:'Objetos, veículos e props', en:'Props and vehicles', final:56,
     d:'Construção em perspectiva, comida, ferramentas, armas, armaduras e veículos.',
     de:'Construction in perspective, food, tools, weapons, armor and vehicles.',
-    w:[1,2,3,4,6,7,12,32,33,34,35] },
-  { id:'pintura', ic:'paleta', pt:'Pintura: valor e cor', en:'Painting: value and color',
+    obj:'criar o design de um prop ou veículo.', objEn:'design a prop or vehicle.',
+    w:[1,2,3,4,6,7,12,32,33,34,35,56] },
+  { id:'pintura', ic:'paleta', pt:'Pintura: valor e cor', en:'Painting: value and color', final:52,
     d:'Shapes de valor, composição, pintura em escala de cinza e em cor.',
     de:'Value shapes, composition, grayscale and color painting.',
+    obj:'pintar uma ilustração final colorida.', objEn:'paint a finished color illustration.',
     w:[11,44,45,46,47,48,49,50,51,52] },
 ];
 const perfilNome = p => L(p.pt, p.en);
+const perfilObj  = p => L(p.obj, p.objEn);
 const normPerfis = v => Array.isArray(v) ? PERFIS.map(p=>p.id).filter(id=>v.includes(id)) : [];
 const semanasDe = perfis => {
   const ps=normPerfis(perfis); if(!ps.length) return WEEKS;
   const set=new Set(PERFIS.filter(p=>ps.includes(p.id)).flatMap(p=>p.w));
-  return WEEKS.filter(w=>set.has(w.n));
+  return TODAS.filter(w=>set.has(w.n));
 };
-const mesesDe = ws => MONTHS.filter(m=>ws.some(w=>w.month===m.n));
+const mesesDe = ws => MESES_TODOS.filter(m=>ws.some(w=>w.month===m.n));
 const totaisDe = ws => LEVELS.map((l,i)=>ws.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+(e.t[i]||1),0),0));
 const nomePerfis = perfis => { const ps=normPerfis(perfis);
-  return ps.length ? PERFIS.filter(p=>ps.includes(p.id)).map(perfilNome).join(', ') : L('Ilustração completa','Complete illustration'); };
+  return ps.length ? PERFIS.filter(p=>ps.includes(p.id)).map(perfilNome).join(', ') : L('Desafio original (52 semanas)','Original challenge (52 weeks)'); };
 /* Semanas e meses do desafio ativo (sem desafio: todas). Memo pela lista de perfis. */
 let memoTrilha={k:null,ws:WEEKS,ms:MONTHS};
 function trilha(){
@@ -94,7 +156,9 @@ function trilha(){
 const WK  = () => trilha().ws;
 const MES = () => trilha().ms;
 const TOT = () => WK().length;
-const completo = () => TOT()===WEEKS.length;
+const completo = () => !S || !normPerfis(S.perfis).length;     // desafio anterior aos perfis
+/* Perfil (do desafio ativo) cujo objetivo final é a semana n. */
+const perfilDoFinal = n => S ? PERFIS.find(p=>p.final===Number(n) && normPerfis(S.perfis).includes(p.id)) || null : null;
 const posSemana = n => WK().findIndex(w=>w.n===Number(n));     // -1: fora do perfil
 const naTrilha  = n => posSemana(n)>=0;
 const vizinha   = (n,d) => { const i=posSemana(n); const w=i<0?null:WK()[i+d]; return w?w.n:null; };
@@ -266,7 +330,7 @@ function normChallenge(c, idFallback){
   const counts={};
   for(const [k,v] of Object.entries(plain(c.counts))){
     const m=/^(\d+):(\d+)$/.exec(k); if(!m) continue;
-    const w=WEEKS[Number(m[1])-1];
+    const w=TODAS.find(x=>x.n===Number(m[1]));
     if(!w || Number(m[2])>=w.ex.length) continue;        // semana ou exercício inexistente
     const n=toCount(v); if(n) counts[k]=n;
   }
@@ -458,7 +522,7 @@ function deleteChallenge(id){
 
 /* ═══════════════════ derivados ═══════════════════ */
 const lvIdx  = () => Math.max(0, LEVELS.findIndex(l=>l.id===(S?S.level:'STANDARD')));
-const week   = n  => WEEKS.find(w=>w.n===Number(n));
+const week   = n  => TODAS.find(w=>w.n===Number(n));
 const target = (w,i) => w.ex[i].t[lvIdx()] || 1;
 const got    = (w,i) => (S ? S.counts[w.n+':'+i] : 0) || 0;
 
@@ -912,26 +976,33 @@ let ob={step:1,name:'',perfis:[],level:'STANDARD',startDate:''};
 const OB_PASSOS=4;
 const OB_TITLES=()=>L(['Dê um nome ao desafio','O que você quer aprender a desenhar?','Escolha o nível de compromisso','Quando você começa?'],
   ['Name your challenge','What do you want to learn to draw?','Choose your commitment level','When do you start?']);
-/* Cards de perfil: usados no onboarding e em Ajustes. "Ilustração completa" = lista vazia. */
-function cardsPerfil(sel, attr){
-  const ps=normPerfis(sel), ws=semanasDe(ps);
-  const card=(id,on,titulo,desc,n,icone)=>`<button type="button" class="lvl perfil ${on?'lvl--on':''}" ${attr}="${id}"
-      role="checkbox" aria-checked="${on}">
-      <div class="between"><span class="row" style="gap:10px"><span class="avatar avatar--sm ${on?'':'avatar--neutral'}">${ic(icone,16)}</span>
-        <strong class="h-xs">${titulo}</strong></span><span class="lvl__dot"></span></div>
-      <p class="m-0 t-sm caption">${desc}</p>
-      <span class="pill pill--neutral">${n} ${L('semanas','weeks')}</span></button>`;
+/* Cards de perfil: usados no onboarding e em Ajustes. Escolha múltipla, pelo menos um. */
+const plural = (n, um, varios) => n===1 ? um : varios;
+function resumoPerfis(ps, erro){
+  if(!ps.length) return `<p class="t-sm perfis__resumo ${erro?'conta__erro':'caption'}" aria-live="polite">${erro
+    ? L('Escolha pelo menos um perfil para continuar.','Pick at least one profile to continue.')
+    : L('Escolha um ou mais perfis. Cada um termina num objetivo final.','Pick one or more profiles. Each one ends in a final goal.')}</p>`;
+  const ws=semanasDe(ps), nm=mesesDe(ws).length;
+  return `<p class="t-sm caption perfis__resumo" aria-live="polite">${L(
+    `Seu desafio: <strong class="txt-label">${ps.length} ${plural(ps.length,'perfil','perfis')} · ${ws.length} semanas</strong> em ${nm} meses, `+
+      `com ${ps.length} ${plural(ps.length,'objetivo final','objetivos finais')}. Dá para trocar depois em Ajustes.`,
+    `Your challenge: <strong class="txt-label">${ps.length} ${plural(ps.length,'profile','profiles')} · ${ws.length} weeks</strong> across ${nm} months, `+
+      `with ${ps.length} final ${plural(ps.length,'goal','goals')}. You can change this later in Settings.`)}</p>`;
+}
+function cardsPerfil(sel, attr, erro){
+  const ps=normPerfis(sel);
   return `<div class="perfis" role="group" aria-label="${L('Perfil de artista','Artist profile')}">
-    ${PERFIS.map(p=>card(p.id, ps.includes(p.id), esc(perfilNome(p)), esc(L(p.d,p.de)), p.w.length, p.ic)).join('')}
-    ${card('completo', !ps.length, L('Ilustração completa','Complete illustration'),
-      L('Todos os temas: o desafio original, com as 52 semanas.','Every theme: the original challenge, all 52 weeks.'), 52, 'trophy')}
+    ${PERFIS.map(p=>{ const on=ps.includes(p.id);
+      return `<button type="button" class="lvl perfil ${on?'lvl--on':''}" ${attr}="${p.id}" role="checkbox" aria-checked="${on}">
+      <div class="between"><span class="row" style="gap:10px"><span class="avatar avatar--sm ${on?'':'avatar--neutral'}">${ic(p.ic,16)}</span>
+        <strong class="h-xs">${esc(perfilNome(p))}</strong></span><span class="lvl__dot"></span></div>
+      <p class="m-0 t-sm caption">${esc(L(p.d,p.de))}</p>
+      <p class="m-0 t-sm perfil__obj">${ic('target',16)}<span><strong class="txt-label">${L('Objetivo final:','Final goal:')}</strong> ${esc(perfilObj(p))}</span></p>
+      <span class="pill pill--neutral">${p.w.length} ${L('semanas','weeks')}</span></button>`; }).join('')}
   </div>
-  <p class="t-sm caption perfis__resumo" aria-live="polite">${L(
-    `Seu desafio: <strong class="txt-label">${ws.length} semanas</strong> em ${mesesDe(ws).length} meses. Dá para escolher mais de um perfil e trocar depois em Ajustes.`,
-    `Your challenge: <strong class="txt-label">${ws.length} weeks</strong> across ${mesesDe(ws).length} months. You can pick more than one profile and change it later in Settings.`)}</p>`;
+  ${resumoPerfis(ps, erro)}`;
 }
 function alternarPerfil(lista, id){
-  if(id==='completo') return [];
   const ps=normPerfis(lista);
   return ps.includes(id) ? ps.filter(x=>x!==id) : normPerfis([...ps,id]);
 }
@@ -973,9 +1044,9 @@ function paintOnboard(dir){
   }
 
   if(ob.step===2){
-    body.innerHTML=cardsPerfil(ob.perfis,'data-obperfil');
+    body.innerHTML=cardsPerfil(ob.perfis,'data-obperfil',ob.erroPerfil);
     $$('[data-obperfil]',body).forEach(b=>b.addEventListener('click',()=>{
-      ob.perfis=alternarPerfil(ob.perfis,b.dataset.obperfil); paintOnboard();
+      ob.perfis=alternarPerfil(ob.perfis,b.dataset.obperfil); ob.erroPerfil=false; paintOnboard();
       const f=$(`[data-obperfil="${b.dataset.obperfil}"]`,body); f && f.focus();
     }));
   }
@@ -1007,7 +1078,9 @@ function paintOnboard(dir){
     </div>
     <dl class="obsum">
       <div><dt>${L('Nome','Name')}</dt><dd>${esc((ob.name||'').trim()||'Challenge 52')}</dd></div>
-      <div><dt>${L('Perfil','Profile')}</dt><dd>${esc(nomePerfis(ob.perfis))}</dd></div>
+      <div><dt>${plural(normPerfis(ob.perfis).length,L('Perfil','Profile'),L('Perfis','Profiles'))}</dt><dd>${esc(nomePerfis(ob.perfis))}</dd></div>
+      <div><dt>${plural(normPerfis(ob.perfis).length,L('Objetivo final','Final goal'),L('Objetivos finais','Final goals'))}</dt>
+        <dd>${PERFIS.filter(p=>normPerfis(ob.perfis).includes(p.id)).map(p=>esc(perfilObj(p).replace(/\.$/,''))).join('; ')}</dd></div>
       <div><dt>${L('Nível','Level')}</dt><dd>${LEVELS[i].label}</dd></div>
       <div><dt>${L('Volume total','Total volume')}</dt><dd>${nf(tot[i])} ${L('desenhos','drawings')} · ~${Math.ceil(tot[i]/dias)}/${L('dia','day')}</dd></div>
       <div><dt>${L('Duração','Duration')}</dt><dd>${L(`${obWs.length} semanas · ${mesesDe(obWs).length} meses`,`${obWs.length} weeks · ${mesesDe(obWs).length} months`)}</dd></div>
@@ -1016,6 +1089,9 @@ function paintOnboard(dir){
   }
 }
 function obNext(){
+  if(ob.step===2 && !normPerfis(ob.perfis).length){        // perfil é obrigatório
+    ob.erroPerfil=true; paintOnboard(); const f=$('[data-obperfil]'); f && f.focus(); return;
+  }
   if(ob.step<OB_PASSOS){ ob.step++; paintOnboard('fwd'); return; }
   const c=createChallenge(ob);
   closeModal('#onboardModal');
@@ -1102,7 +1178,7 @@ function paintChallenges(el){
 /* ═══════════════════ view · painel ═══════════════════ */
 function viewPainel(){
   const g={done:grandDone(), goal:grandGoal()}, p=g.goal?g.done/g.goal:0;
-  const rk=rank(), st=streak(), wn=nowWeek(), w=week(wn), wt=weekTotals(w), m=MONTHS[w.month-1];
+  const rk=rank(), st=streak(), wn=nowWeek(), w=week(wn), wt=weekTotals(w), m=mesDe(w.month);
   const dates=weekDates(wn), restante=wt.goal-wt.done;
   const diasRest = dates && dates.active ? Math.max(1, dates.diasRest) : 7;   // hoje conta
   const perDay = Math.max(1, Math.ceil(restante/diasRest));
@@ -1120,7 +1196,7 @@ function viewPainel(){
          <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} ${L('Ver conquistas','See achievements')}</a>
        </div>`
     : `<h1 class="h-2xl hero__title">${completo() ? L(`Semana ${wn} de 52`,`Week ${wn} of 52`) : L(`Semana ${wn}`,`Week ${wn}`)}</h1>
-       <p class="lede">${L('Mês','Month')} ${m.n} · ${esc(mTitle(m))}${completo()?'':
+       <p class="lede">${esc(rotuloMes(m))}${completo()?'':
          ' · '+L(`${posSemana(wn)+1}ª de ${TOT()} no seu perfil`,`${posSemana(wn)+1} of ${TOT()} in your profile`)}</p>
        <div class="actions actions--cta" style="margin-top:22px">
          <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} ${L('Ver mapa','See map')}</a>
@@ -1514,8 +1590,8 @@ function viewSemana(n){
         acao:`<a class="btn btn--neutral" href="#/ajustes">${ic('settings',18)} ${L('Ajustes','Settings')}</a>
               <a class="btn" href="#/semana/${atual}">${L('Ir para a semana','Go to week')} ${atual} ${ic('arrow',18)}</a>` })}</div>`;
   }
-  const m=MONTHS[w.month-1], wt=weekTotals(w), done=weekDone(w.n), dates=weekDates(w.n);
-  const prev=vizinha(w.n,-1), next=vizinha(w.n,1);
+  const m=mesDe(w.month), wt=weekTotals(w), done=weekDone(w.n), dates=weekDates(w.n);
+  const prev=vizinha(w.n,-1), next=vizinha(w.n,1), fin=perfilDoFinal(w.n);
   const gesture=[19,20,21,22,29].includes(w.n);
   const tempoGesto=GESTURE_SECS[w.n];
 
@@ -1523,7 +1599,8 @@ function viewSemana(n){
 
   <div class="between rv">
     <div class="gap-6 row">
-      <span class="pill pill--accent">${L('Mês','Month')} ${m.n} · ${esc(mTitle(m))}</span>
+      ${fin?`<span class="pill pill--primary">${ic('target',14)} ${L('Objetivo final','Final goal')} · ${esc(perfilNome(fin))}</span>`:''}
+      ${m.n===MES_FINAL.n?'':`<span class="pill pill--accent">${esc(rotuloMes(m))}</span>`}
       ${dates?`<span class="pill pill--neutral">${ic('calendar',14)} ${esc(dates.label)}</span>`:''}
     </div>
     <div class="gap-6 actions semnav">
@@ -1608,7 +1685,7 @@ function viewSemana(n){
     </div>
   </section>
 
-  <section class="card rv"><div class="card__head between">
+  ${w.imgs.length?`  <section class="card rv"><div class="card__head between">
       <div class="gap-10 row">
         <span class="avatar avatar--md avatar--neutral">${ic('image')}</span>
         <div><h2 class="h-xs">${L('Material de estudo','Study material')}</h2>
@@ -1626,7 +1703,7 @@ function viewSemana(n){
           alt="${L(`Página de prompt ${i+1} da semana ${w.n}`,`Prompt page ${i+1} of week ${w.n}`)}">
         <figcaption>${L(`Página ${i+1} de ${w.imgs.length}`,`Page ${i+1} of ${w.imgs.length}`)}</figcaption></figure>`).join('')}
     </div></div>
-  </section>
+  </section>`:''}
 
   <section class="card rv"><div class="card__body">
     <div class="field">
@@ -2008,6 +2085,8 @@ function viewAjustes(){
       `The profile sets which weeks are part of the challenge. Changing it keeps everything you logged;
       weeks that leave the profile are just hidden.`)}</p>
   </div>
+  ${completo()?`<p class="t-sm caption rv" style="margin:-8px 0 0">${L('Este desafio foi criado antes dos perfis e segue as 52 semanas do material original. Escolher um perfil limita o desafio às semanas dele.',
+      'This challenge was created before profiles and follows the 52 weeks of the original material. Picking a profile limits the challenge to its weeks.')}</p>`:''}
   <div class="rv" id="ajPerfis">${cardsPerfil(S.perfis,'data-ajperfil')}</div>
 
   <div class="rv">
@@ -2435,7 +2514,10 @@ function bindSemana(n){
 function ligarPerfisAjustes(){
   $$('[data-ajperfil]').forEach(b=>b.addEventListener('click',()=>{
     const novo=alternarPerfil(S.perfis,b.dataset.ajperfil);
-    if(novo.join(',')===normPerfis(S.perfis).join(',')) return;
+    if(!novo.length){                                   // não fica sem perfil
+      toast(L('Pelo menos um perfil','At least one profile'), L('Escolha outro perfil antes de tirar este.','Pick another profile before removing this one.'), 'target');
+      return;
+    }
     S.perfis=novo; save(); checkBadges(true);
     const box=$('#ajPerfis'); box.innerHTML=cardsPerfil(S.perfis,'data-ajperfil'); ligarPerfisAjustes();
     const f=$(`[data-ajperfil="${b.dataset.ajperfil}"]`,box); f && f.focus();

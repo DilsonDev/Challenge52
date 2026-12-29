@@ -763,6 +763,9 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
   -webkit-mask:var(--chk) center/contain no-repeat; mask:var(--chk) center/contain no-repeat;
   --chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 .perfis__resumo{margin:14px 0 0}
+.perfil__obj{display:flex; gap:6px; align-items:flex-start}
+.perfil__obj .ic{flex-shrink:0; margin-top:1px; color:var(--primary)}
+.lvl--on .perfil__obj .ic{color:inherit}
 @media (max-width:520px){.oblevels{grid-template-columns:1fr}}
 .lvl{text-align:left; display:flex; flex-direction:column; gap:8px; padding:16px;
   background:transparent; border:0; border-radius:var(--shape-l); cursor:pointer;

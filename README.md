@@ -226,9 +226,11 @@ Tudo fica no `localStorage` deste navegador, chave `c52.db.v2`, no formato:
 ```
 
 `perfis` é o perfil de artista do desafio (`personagens`, `criaturas`, `cenarios`, `objetos`,
-`pintura`, um ou mais). O desafio passa a ter só as semanas desses perfis (lista em `PERFIS`, em
-`app.js`), com patentes, conquistas e cronograma recalculados. Lista vazia = ilustração completa,
-as 52 semanas — é o caso dos desafios criados antes dos perfis.
+`pintura`, pelo menos um). O desafio passa a ter só as semanas desses perfis (lista em `PERFIS`,
+em `app.js`), com patentes, conquistas e cronograma recalculados. Cada perfil termina num objetivo
+final: Pintura usa a semana 52 do material; os outros, projetos finais próprios (semanas 53–56, em
+`FINAIS`, num "mês 13" que não existe no material original). Lista vazia só existe em desafios
+criados antes dos perfis, que seguem com as 52 semanas.
 
 Ao carregar, o estado passa por `normDB()`: contadores fora do formato, semanas ou exercícios
 inexistentes, datas inválidas e níveis desconhecidos são descartados ou corrigidos, em vez de

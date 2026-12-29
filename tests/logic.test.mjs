@@ -572,7 +572,10 @@ test('perfil de artista: o desafio só tem as semanas do perfil', () => {
   const { js } = criarApp();
   js(`DB = emptyDB(); createChallenge({ name: 'P', level: 'STANDARD', startDate: '2026-01-05', perfis: ['personagens'] }); syncS();`);
   assert.equal(js('S.perfis.join()'), 'personagens');
-  assert.equal(js('TOT()'), 23);
+  assert.equal(js('TOT()'), 24);
+  assert.equal(js('WK()[TOT()-1].n'), 53, 'termina no objetivo final do perfil');
+  assert.equal(js('perfilDoFinal(53).id'), 'personagens');
+  assert.equal(js('rotuloMes(mesDe(13))'), 'Projeto final');
   assert.equal(js('nowWeek()'), 5, 'a primeira semana do perfil');
   assert.equal(js('naTrilha(1)'), false);
   assert.equal(js('vizinha(26, 1)'), 34, 'a próxima pula para a semana seguinte do perfil');
@@ -587,9 +590,12 @@ test('perfil de artista: o desafio só tem as semanas do perfil', () => {
   assert.ok(!ids.includes('cor') && !ids.includes('w1') && ids.includes('anatomia'));
   // dois perfis: união sem repetir semanas; "completo" volta às 52
   js(`S.perfis = alternarPerfil(S.perfis, 'criaturas')`);
-  assert.equal(js('TOT()'), 28);
-  js(`S.perfis = alternarPerfil(S.perfis, 'completo')`);
-  assert.equal(js('TOT()'), 52);
+  assert.equal(js('TOT()'), 30, 'união sem repetir, com os dois objetivos finais');
+  // um registro no projeto final conta como qualquer semana
+  js(`bump(53, 2, 1)`);
+  assert.equal(js('weekRaw(week(53))'), 1);
+  // não há mais "completo": tirar o último perfil devolve lista vazia, que o app recusa
+  assert.equal(js(`alternarPerfil(['pintura'], 'pintura').length`), 0);
 });
 
 test('perfil de artista: desafios antigos e backups ficam com as 52 semanas', () => {
