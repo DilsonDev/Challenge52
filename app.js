@@ -47,6 +47,58 @@ const fmtSecs = s => s<60 ? s+'s' : (s/60)+' min';
 /* Total de desenhos do ano por nível — calculado uma vez (era repetido em 4 telas). */
 const LEVEL_TOTALS = LEVELS.map((l,i)=>WEEKS.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+(e.t[i]||1),0),0));
 
+/* Perfil de artista: o que a pessoa quer aprender a desenhar. O desafio passa a ter só as
+   semanas dos perfis escolhidos (pode escolher mais de um). Lista vazia = ilustração completa,
+   as 52 semanas — é o que vale para desafios criados antes dos perfis. As semanas mantêm o
+   número original (bate com as páginas de prompt "WEEK 23"). */
+const PERFIS = [
+  { id:'personagens', ic:'pessoa', pt:'Personagens', en:'Characters',
+    d:'Figura humana, rostos, gesto, anatomia, roupas e cabelo.',
+    de:'Human figure, faces, gesture, anatomy, clothing and hair.',
+    w:[5,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,34,36,43] },
+  { id:'criaturas', ic:'paw', pt:'Animais e criaturas', en:'Animals and creatures',
+    d:'Construção, forma, gesto e anatomia de animais, e textura de pelo.',
+    de:'Animal construction, form, gesture and anatomy, plus fur texture.',
+    w:[5,7,10,14,15,16,27,28,29,30,31,36] },
+  { id:'cenarios', ic:'paisagem', pt:'Cenários e ambientes', en:'Environments',
+    d:'Perspectiva, texturas, natureza, arquitetura e composição.',
+    de:'Perspective, textures, nature, architecture and composition.',
+    w:[1,2,3,4,6,9,37,38,39,40,41,42,43,44] },
+  { id:'objetos', ic:'objeto', pt:'Objetos, veículos e props', en:'Props and vehicles',
+    d:'Construção em perspectiva, comida, ferramentas, armas, armaduras e veículos.',
+    de:'Construction in perspective, food, tools, weapons, armor and vehicles.',
+    w:[1,2,3,4,6,7,12,32,33,34,35] },
+  { id:'pintura', ic:'paleta', pt:'Pintura: valor e cor', en:'Painting: value and color',
+    d:'Shapes de valor, composição, pintura em escala de cinza e em cor.',
+    de:'Value shapes, composition, grayscale and color painting.',
+    w:[11,44,45,46,47,48,49,50,51,52] },
+];
+const perfilNome = p => L(p.pt, p.en);
+const normPerfis = v => Array.isArray(v) ? PERFIS.map(p=>p.id).filter(id=>v.includes(id)) : [];
+const semanasDe = perfis => {
+  const ps=normPerfis(perfis); if(!ps.length) return WEEKS;
+  const set=new Set(PERFIS.filter(p=>ps.includes(p.id)).flatMap(p=>p.w));
+  return WEEKS.filter(w=>set.has(w.n));
+};
+const mesesDe = ws => MONTHS.filter(m=>ws.some(w=>w.month===m.n));
+const totaisDe = ws => LEVELS.map((l,i)=>ws.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+(e.t[i]||1),0),0));
+const nomePerfis = perfis => { const ps=normPerfis(perfis);
+  return ps.length ? PERFIS.filter(p=>ps.includes(p.id)).map(perfilNome).join(', ') : L('Ilustração completa','Complete illustration'); };
+/* Semanas e meses do desafio ativo (sem desafio: todas). Memo pela lista de perfis. */
+let memoTrilha={k:null,ws:WEEKS,ms:MONTHS};
+function trilha(){
+  const k = S ? normPerfis(S.perfis).join(',') : '';
+  if(k!==memoTrilha.k){ const ws=semanasDe(k?k.split(','):[]); memoTrilha={k, ws, ms:mesesDe(ws)}; }
+  return memoTrilha;
+}
+const WK  = () => trilha().ws;
+const MES = () => trilha().ms;
+const TOT = () => WK().length;
+const completo = () => TOT()===WEEKS.length;
+const posSemana = n => WK().findIndex(w=>w.n===Number(n));     // -1: fora do perfil
+const naTrilha  = n => posSemana(n)>=0;
+const vizinha   = (n,d) => { const i=posSemana(n); const w=i<0?null:WK()[i+d]; return w?w.n:null; };
+
 /* Uma patente inicial + uma por mês concluído = 13. Precisa casar com rankLadder(),
    senão a última fica inalcançável. O fechamento do mês 12 é o fim do desafio,
    então a patente dele é a final. */
@@ -68,6 +120,8 @@ const NAV = [
   ['ajustes','Ajustes','Settings','settings'],
 ];
 
+/* Conquistas que valem para o perfil do desafio ativo (a do mês 6 não existe sem anatomia). */
+const badgesAtivos = () => BADGES.filter(b=>!b.aplica || b.aplica());
 const BADGES = [
   { id:'primeiro',  i:'✏️', n:'Primeiro traço',      d:'Registrou o primeiro desenho.',                  ne:'First Stroke', de:'Logged your first drawing.',
     f:s=>total()>=1 },
@@ -78,19 +132,19 @@ const BADGES = [
   { id:'mil',       i:'🏔️', n:'Mil',                 d:'1.000 desenhos registrados.',                    ne:'One Thousand', de:'1,000 drawings logged.',
     f:s=>total()>=1000 },
   { id:'w1',        i:'📦', n:'Caixa fechada',       d:'Concluiu a Semana 1 inteira.',                   ne:'Box Closed', de:'Completed all of Week 1.',
-    f:s=>weekDone(1) },
+    f:s=>weekDone(1), aplica:()=>naTrilha(1) },
   { id:'mes1',      i:'🧱', n:'Fundação',            d:'Concluiu um mês completo.',                      ne:'Foundation', de:'Completed a full month.',
-    f:s=>MONTHS.some(m=>monthDone(m.n)) },
-  { id:'metade',    i:'🌗', n:'Meio caminho',        d:'26 semanas concluídas.',                         ne:'Halfway There', de:'26 weeks completed.',
-    f:s=>doneWeeks()>=26 },
+    f:s=>MES().some(m=>monthDone(m.n)) },
+  { id:'metade',    i:'🌗', n:'Meio caminho',        d:'Metade das semanas concluída.',                  ne:'Halfway There', de:'Half of the weeks completed.',
+    f:s=>doneWeeks()>=Math.ceil(TOT()/2) },
   { id:'gesto',     i:'🤸', n:'Gesto no sangue',     d:'Concluiu o mês 5 (Gesto).',                      ne:'Gesture in the Blood', de:'Completed month 5 (Gesture).',
-    f:s=>monthDone(5) },
+    f:s=>monthDone(5), aplica:()=>MES().some(m=>m.n===5) },
   { id:'anatomia',  i:'🦴', n:'Sob a pele',          d:'Concluiu o mês 6 (Anatomia).',                   ne:'Under the Skin', de:'Completed month 6 (Anatomy).',
-    f:s=>monthDone(6) },
+    f:s=>monthDone(6), aplica:()=>MES().some(m=>m.n===6) },
   { id:'cor',       i:'🎨', n:'Cromatista',          d:'Concluiu o mês 12 (Cor).',                       ne:'Colorist', de:'Completed month 12 (Color).',
-    f:s=>monthDone(12) },
-  { id:'c52',       i:'🏆', n:'Challenge 52',        d:'Concluiu as 52 semanas. Parabéns.',              ne:'Challenge 52', de:'Completed all 52 weeks. Congratulations.',
-    f:s=>doneWeeks()===52 },
+    f:s=>monthDone(12), aplica:()=>MES().some(m=>m.n===12) },
+  { id:'c52',       i:'🏆', n:'Challenge 52',        d:'Concluiu todas as semanas do desafio.',         ne:'Challenge 52', de:'Completed every week of the challenge.',
+    f:s=>doneWeeks()===TOT() },
   { id:'streak3',   i:'🔥', n:'Três dias',           d:'3 dias seguidos desenhando.',                    ne:'Three Days', de:'3 days of drawing in a row.',
     f:s=>streak().best>=3 },
   { id:'streak7',   i:'🔥', n:'Uma semana inteira',  d:'7 dias seguidos desenhando.',                    ne:'A Whole Week', de:'7 days of drawing in a row.',
@@ -144,6 +198,11 @@ const ICONS = {
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   reset:'<path d="M5.5 8.5A7.5 7.5 0 1 1 4.5 12"/><path d="M5 4v4.5h4.5"/>',
   translate:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/>',
+  pessoa:'<circle cx="12" cy="7" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  paw:'<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M8 17c0-3 2-5 4.5-5S17 14 17 17c0 2-2 3-4.5 2.2C10 20 8 19 8 17z"/>',
+  paisagem:'<path d="M3 19l6-9 4 6 3-4 5 7z"/><circle cx="17" cy="6" r="2"/>',
+  objeto:'<path d="M12 3l4 7H8z"/><circle cx="7" cy="17" r="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+  paleta:'<path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.8 2-1.8 0-1.2-1-1.6-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
   conta:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/>',
   nuvemOk:'<path d="M7 18h10.5a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18Z"/><path d="m9.5 13.5 2 2 3.5-3.5"/>',
   nuvemOff:'<path d="M7 18h10.5a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18Z"/><path d="M4 4l16 16"/>',
@@ -166,6 +225,7 @@ const MS = {
   arrow:'arrow_forward', down:'expand_more', undo:'undo', reset:'restart_alt', translate:'language',
   conta:'account_circle', nuvemOk:'cloud_done', nuvemOff:'cloud_off', sync:'sync', sair:'logout',
   olho:'visibility', olhoOff:'visibility_off', mail:'mail',
+  pessoa:'person', paw:'pets', paisagem:'landscape', objeto:'category', paleta:'palette',
 };
 const ic = (n, s=20) => `<span class="ic" style="--ic:${s}px" aria-hidden="true"><i class="ms">${MS[n]||''}</i><svg
   width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
@@ -183,9 +243,9 @@ if(document.fonts && document.fonts.load){
 const iso   = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const today = () => iso(new Date());
 
-const newChallenge = (name='Challenge 52', level='STANDARD', startDate='') => ({
+const newChallenge = (name='Challenge 52', level='STANDARD', startDate='', perfis=[]) => ({
   id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-  name, level, startDate, createdAt:today(), ord:Date.now(),
+  name, level, startDate, perfis:normPerfis(perfis), createdAt:today(), ord:Date.now(),
   counts:{}, log:{}, notes:{}, badges:{}, timerUses:0, spins:0
 });
 const emptyDB = () => ({ v:2, active:'', theme:'', lang:'', sound:true, keys:true, challenges:{}, apagados:{} });
@@ -224,6 +284,7 @@ function normChallenge(c, idFallback){
     name:      typeof c.name==='string' && c.name.trim() ? c.name.trim().slice(0,60) : 'Challenge 52',
     level:     LEVELS.some(l=>l.id===c.level) ? c.level : 'STANDARD',
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(c.startDate||'') ? c.startDate : '',
+    perfis:    normPerfis(c.perfis),
     createdAt: typeof c.createdAt==='string' ? c.createdAt : base.createdAt,
     ord:       Number.isFinite(c.ord) ? c.ord : 0,
     counts, log, notes:strings(c.notes), badges:strings(c.badges),
@@ -368,9 +429,9 @@ function mergeDB(local, remoto){
 const challengeList = () => Object.values(DB.challenges)   // ordem de criação
   .sort((a,b)=>(a.ord||0)-(b.ord||0) || (a.createdAt||'').localeCompare(b.createdAt||''));
 
-function createChallenge({name,level,startDate}){
+function createChallenge({name,level,startDate,perfis}){
   // nome só com espaços virava "" — um desafio sem nome na lista
-  const c=newChallenge((name||'').trim().slice(0,60) || 'Challenge 52', level, startDate);
+  const c=newChallenge((name||'').trim().slice(0,60) || 'Challenge 52', level, startDate, perfis);
   DB.challenges[c.id]=c; DB.active=c.id; save(); syncS();
   return c;
 }
@@ -408,30 +469,30 @@ function weekTotals(w){
 }
 const weekRaw   = w => w.ex.reduce((a,_,i)=>a+got(w,i),0);   // inclui o que passou da meta
 const weekDone  = n => { const w=week(n); return w.ex.every((_,i)=>got(w,i)>=target(w,i)); };
-const monthDone = n => WEEKS.filter(w=>w.month===n).every(w=>weekDone(w.n));
-const doneWeeks = () => WEEKS.filter(w=>weekDone(w.n)).length;
+const monthDone = n => { const ws=WK().filter(w=>w.month===n); return ws.length>0 && ws.every(w=>weekDone(w.n)); };
+const doneWeeks = () => WK().filter(w=>weekDone(w.n)).length;
 const total     = () => S ? Object.values(S.counts).reduce((a,b)=>a+b,0) : 0;
-const grandGoal = () => WEEKS.reduce((a,w)=>a+weekTotals(w).goal,0);
-const grandDone = () => WEEKS.reduce((a,w)=>a+weekTotals(w).done,0);
-const nowWeek   = () => (WEEKS.find(w=>!weekDone(w.n)) || WEEKS[51]).n;
-const monthPct  = n => { const ws=WEEKS.filter(w=>w.month===n);
+const grandGoal = () => WK().reduce((a,w)=>a+weekTotals(w).goal,0);
+const grandDone = () => WK().reduce((a,w)=>a+weekTotals(w).done,0);
+const nowWeek   = () => (WK().find(w=>!weekDone(w.n)) || WK()[TOT()-1]).n;
+const monthPct  = n => { const ws=WK().filter(w=>w.month===n);
   const d=ws.reduce((a,x)=>a+weekTotals(x).done,0), t=ws.reduce((a,x)=>a+weekTotals(x).goal,0);
   return t?d/t:0; };
 
 function xp(){
   let v = 0;
-  WEEKS.forEach(w=>{
+  WK().forEach(w=>{
     w.ex.forEach((_,i)=> v += Math.min(got(w,i),target(w,i)) / target(w,i) * 100 );
     if (weekDone(w.n)) v += 200;
   });
-  MONTHS.forEach(m=>{ if (monthDone(m.n)) v += 600; });
+  MES().forEach(m=>{ if (monthDone(m.n)) v += 600; });
   return Math.round(v);
 }
 const weekMaxXP = w => 100*w.ex.length + 200;
 function rankLadder(){
   let acc=0; const out=[0];
-  MONTHS.forEach(m=>{
-    acc += WEEKS.filter(w=>w.month===m.n).reduce((a,w)=>a+weekMaxXP(w),0) + 600;
+  MES().forEach(m=>{
+    acc += WK().filter(w=>w.month===m.n).reduce((a,w)=>a+weekMaxXP(w),0) + 600;
     out.push(acc);
   });
   return out;
@@ -440,8 +501,9 @@ function rank(){
   const L=rankLadder(), v=xp();
   let i=0; while(i<L.length-1 && v>=L[i+1]) i++;
   const from=L[i], to=L[Math.min(i+1,L.length-1)];
-  return { i, name:rankName(i), next:rankName(i+1), from, to,
-           pct: to>from ? (v-from)/(to-from) : 1, xp:v, max:L[L.length-1] };
+  const k=L.length-1, nome = j => j>k ? null : rankName(Math.round(j*(RANKS.length-1)/k));
+  return { i, n:L.length, name:nome(i), next:nome(i+1), from, to,
+           pct: to>from ? (v-from)/(to-from) : 1, xp:v, max:L[k] };
 }
 function streak(){
   if(!S) return { cur:0, best:0 };
@@ -459,8 +521,9 @@ function streak(){
   return { cur, best };
 }
 function weekDates(n){
-  if(!S || !S.startDate) return null;
-  const a = new Date(S.startDate+'T12:00:00'); a.setDate(a.getDate()+(n-1)*7);
+  const pos=posSemana(n);
+  if(!S || !S.startDate || pos<0) return null;
+  const a = new Date(S.startDate+'T12:00:00'); a.setDate(a.getDate()+pos*7);   // posição no perfil
   const b = new Date(a); b.setDate(b.getDate()+6);
   const f = d => d.toLocaleDateString(loc(),{day:'2-digit',month:'short'});
   // compara datas de calendário, não instantes: a e b estão ao meio-dia, e a janela antiga
@@ -492,7 +555,7 @@ function bump(wn, i, delta){
   if(rk.i > rankBefore) setTimeout(()=>{          // depois do re-render da tela
     confetti(innerWidth/2, innerHeight*0.28, 70);
     chime('big');
-    toast(L('Nova patente: ','New rank: ')+rk.name, L('Patente ','Rank ')+(rk.i+1)+L(' de ',' of ')+RANKS.length+' · '+nf(rk.xp)+' XP', 'trophy');
+    toast(L('Nova patente: ','New rank: ')+rk.name, L('Patente ','Rank ')+(rk.i+1)+L(' de ',' of ')+rk.n+' · '+nf(rk.xp)+' XP', 'trophy');
   }, 560);
   return real;
 }
@@ -507,12 +570,12 @@ function resetExercise(wn, i){          // zera só este exercício; o históric
 function revisarConquistas(){
   if(!S) return;
   const hoje=today();
-  BADGES.forEach(b=>{ if(S.badges[b.id]===hoje && !b.f(S)) delete S.badges[b.id]; });
+  badgesAtivos().forEach(b=>{ if(S.badges[b.id]===hoje && !b.f(S)) delete S.badges[b.id]; });
 }
 function checkBadges(silent){
   if(!S) return;
   const novas=[];
-  BADGES.forEach(b=>{ if(!S.badges[b.id] && b.f(S)){ S.badges[b.id]=today(); novas.push(b); } });
+  badgesAtivos().forEach(b=>{ if(!S.badges[b.id] && b.f(S)){ S.badges[b.id]=today(); novas.push(b); } });
   if(!novas.length) return;
   save();
   if(silent) return;
@@ -845,27 +908,51 @@ function bindEmpty(){
 }
 
 /* ═══════════════════ onboarding ═══════════════════ */
-let ob={step:1,name:'',level:'STANDARD',startDate:''};
-const OB_TITLES=()=>L(['Dê um nome ao desafio','Escolha o nível de compromisso','Quando você começa?'],
-  ['Name your challenge','Choose your commitment level','When do you start?']);
+let ob={step:1,name:'',perfis:[],level:'STANDARD',startDate:''};
+const OB_PASSOS=4;
+const OB_TITLES=()=>L(['Dê um nome ao desafio','O que você quer aprender a desenhar?','Escolha o nível de compromisso','Quando você começa?'],
+  ['Name your challenge','What do you want to learn to draw?','Choose your commitment level','When do you start?']);
+/* Cards de perfil: usados no onboarding e em Ajustes. "Ilustração completa" = lista vazia. */
+function cardsPerfil(sel, attr){
+  const ps=normPerfis(sel), ws=semanasDe(ps);
+  const card=(id,on,titulo,desc,n,icone)=>`<button type="button" class="lvl perfil ${on?'lvl--on':''}" ${attr}="${id}"
+      role="checkbox" aria-checked="${on}">
+      <div class="between"><span class="row" style="gap:10px"><span class="avatar avatar--sm ${on?'':'avatar--neutral'}">${ic(icone,16)}</span>
+        <strong class="h-xs">${titulo}</strong></span><span class="lvl__dot"></span></div>
+      <p class="m-0 t-sm caption">${desc}</p>
+      <span class="pill pill--neutral">${n} ${L('semanas','weeks')}</span></button>`;
+  return `<div class="perfis" role="group" aria-label="${L('Perfil de artista','Artist profile')}">
+    ${PERFIS.map(p=>card(p.id, ps.includes(p.id), esc(perfilNome(p)), esc(L(p.d,p.de)), p.w.length, p.ic)).join('')}
+    ${card('completo', !ps.length, L('Ilustração completa','Complete illustration'),
+      L('Todos os temas: o desafio original, com as 52 semanas.','Every theme: the original challenge, all 52 weeks.'), 52, 'trophy')}
+  </div>
+  <p class="t-sm caption perfis__resumo" aria-live="polite">${L(
+    `Seu desafio: <strong class="txt-label">${ws.length} semanas</strong> em ${mesesDe(ws).length} meses. Dá para escolher mais de um perfil e trocar depois em Ajustes.`,
+    `Your challenge: <strong class="txt-label">${ws.length} weeks</strong> across ${mesesDe(ws).length} months. You can pick more than one profile and change it later in Settings.`)}</p>`;
+}
+function alternarPerfil(lista, id){
+  if(id==='completo') return [];
+  const ps=normPerfis(lista);
+  return ps.includes(id) ? ps.filter(x=>x!==id) : normPerfis([...ps,id]);
+}
 
 function openOnboard(){
   if(typeof exigirConta==='function' && exigirConta('comecar')) return;   // novo usuário: conta antes
   ob={step:1, name:'Challenge 52'+(challengeList().length?' #'+(challengeList().length+1):''),
-      level:'STANDARD', startDate:today()};
+      perfis:[], level:'STANDARD', startDate:today()};
   paintOnboard();
   // vindo de "Meus desafios": troca a janela e mantém o gatilho original como retorno de foco
   if(!$('#challengesModal').hidden) swapModal('#challengesModal','#onboardModal','#obName');
   else openModal('#onboardModal','#obName');
 }
 function paintOnboard(dir){
-  const tot = LEVEL_TOTALS;
-  $('#obStep').textContent=L('Passo '+ob.step+' de 3','Step '+ob.step+' of 3');
+  const obWs = semanasDe(ob.perfis), tot = totaisDe(obWs), dias = obWs.length*7;
+  $('#obStep').textContent=L('Passo '+ob.step+' de '+OB_PASSOS,'Step '+ob.step+' of '+OB_PASSOS);
   $('#obTitle').textContent=OB_TITLES()[ob.step-1];
-  $('#obBar').style.width=(ob.step/3*100)+'%';
+  $('#obBar').style.width=(ob.step/OB_PASSOS*100)+'%';
   $('#obBack').hidden = ob.step===1;          // hidden, não visibility: no mobile ocuparia meia largura
   $('#obBack').textContent = L('Voltar','Back');
-  $('#obNext').textContent = ob.step===3 ? L('Começar o desafio','Start the challenge') : L('Continuar','Continue');
+  $('#obNext').textContent = ob.step===OB_PASSOS ? L('Começar o desafio','Start the challenge') : L('Continuar','Continue');
   const body=$('#obBody');
   if(dir && !reduceMotion()){
     body.classList.remove('ob-in','ob-back'); void body.offsetWidth;
@@ -886,13 +973,21 @@ function paintOnboard(dir){
   }
 
   if(ob.step===2){
+    body.innerHTML=cardsPerfil(ob.perfis,'data-obperfil');
+    $$('[data-obperfil]',body).forEach(b=>b.addEventListener('click',()=>{
+      ob.perfis=alternarPerfil(ob.perfis,b.dataset.obperfil); paintOnboard();
+      const f=$(`[data-obperfil="${b.dataset.obperfil}"]`,body); f && f.focus();
+    }));
+  }
+
+  if(ob.step===3){
     body.innerHTML=`<div class="oblevels" role="radiogroup" aria-label="${L('Nível de compromisso','Commitment level')}">
       ${LEVELS.map((l,i)=>`<button class="lvl ${ob.level===l.id?'lvl--on':''}" data-oblvl="${l.id}"
         role="radio" aria-checked="${ob.level===l.id}">
         <div class="between"><strong class="h-xs">${l.label}</strong><span class="lvl__dot"></span></div>
         <div class="gap-6 row">
           <span class="pill pill--neutral">${nf(tot[i])} ${L('desenhos','drawings')}</span>
-          <span class="pill pill--neutral">~${Math.ceil(tot[i]/364)}/${L('dia','day')}</span>
+          <span class="pill pill--neutral">~${Math.ceil(tot[i]/dias)}/${L('dia','day')}</span>
         </div>
         <p class="m-0 t-sm caption">${esc(lvDesc(l))}</p></button>`).join('')}
     </div>
@@ -902,7 +997,7 @@ function paintOnboard(dir){
     $$('[data-oblvl]',body).forEach(b=>b.addEventListener('click',()=>{ ob.level=b.dataset.oblvl; paintOnboard(); }));
   }
 
-  if(ob.step===3){
+  if(ob.step===4){
     const i=LEVELS.findIndex(l=>l.id===ob.level);
     body.innerHTML=`<div class="field" style="margin-bottom:18px">
       <label for="obDate">${L('Data de início da semana 1','Week 1 start date')}</label>
@@ -912,15 +1007,16 @@ function paintOnboard(dir){
     </div>
     <dl class="obsum">
       <div><dt>${L('Nome','Name')}</dt><dd>${esc((ob.name||'').trim()||'Challenge 52')}</dd></div>
+      <div><dt>${L('Perfil','Profile')}</dt><dd>${esc(nomePerfis(ob.perfis))}</dd></div>
       <div><dt>${L('Nível','Level')}</dt><dd>${LEVELS[i].label}</dd></div>
-      <div><dt>${L('Volume total','Total volume')}</dt><dd>${nf(tot[i])} ${L('desenhos','drawings')} · ~${Math.ceil(tot[i]/364)}/${L('dia','day')}</dd></div>
-      <div><dt>${L('Duração','Duration')}</dt><dd>${L('52 semanas · 12 meses','52 weeks · 12 months')}</dd></div>
+      <div><dt>${L('Volume total','Total volume')}</dt><dd>${nf(tot[i])} ${L('desenhos','drawings')} · ~${Math.ceil(tot[i]/dias)}/${L('dia','day')}</dd></div>
+      <div><dt>${L('Duração','Duration')}</dt><dd>${L(`${obWs.length} semanas · ${mesesDe(obWs).length} meses`,`${obWs.length} weeks · ${mesesDe(obWs).length} months`)}</dd></div>
     </dl>`;
     const d=$('#obDate'); d.addEventListener('change',()=>{ ob.startDate=d.value; });
   }
 }
 function obNext(){
-  if(ob.step<3){ ob.step++; paintOnboard('fwd'); return; }
+  if(ob.step<OB_PASSOS){ ob.step++; paintOnboard('fwd'); return; }
   const c=createChallenge(ob);
   closeModal('#onboardModal');
   buildChrome(); applyTheme();
@@ -962,7 +1058,7 @@ function paintChallenges(el){
     return;
   }
   el.innerHTML=`<div class="chlist">${list.map(c=>{
-    const {d,g,wn,dw}=withChallenge(c, ()=>({ d:grandDone(), g:grandGoal(), wn:nowWeek(), dw:doneWeeks() }));
+    const {d,g,wn,dw,tw}=withChallenge(c, ()=>({ d:grandDone(), g:grandGoal(), wn:nowWeek(), dw:doneWeeks(), tw:TOT() }));
     const on=c.id===DB.active, p=g?d/g:0;
     return `<div class="chrow ${on?'chrow--on':''}">
       <span class="chrow__ring">${ring(p,42,5)}<span>${pc(p)}%</span></span>
@@ -971,7 +1067,7 @@ function paintChallenges(el){
         <div class="chrow__meta">
           ${on?`<span class="pill pill--primary">${L('Ativo','Active')}</span>`:''}
           <span class="pill pill--neutral">${LEVELS[Math.max(0,LEVELS.findIndex(l=>l.id===c.level))].label}</span>
-          <span class="pill pill--neutral">${L(`semana ${wn} · ${dw}/52 fechadas`,`week ${wn} · ${dw}/52 done`)}</span>
+          <span class="pill pill--neutral">${L(`semana ${wn} · ${dw}/${tw} fechadas`,`week ${wn} · ${dw}/${tw} done`)}</span>
         </div>
       </div>
       <div class="gap-6 actions chrow__acoes">
@@ -1010,21 +1106,22 @@ function viewPainel(){
   const dates=weekDates(wn), restante=wt.goal-wt.done;
   const diasRest = dates && dates.active ? Math.max(1, dates.diasRest) : 7;   // hoje conta
   const perDay = Math.max(1, Math.ceil(restante/diasRest));
-  const concluido = doneWeeks()===52;
+  const concluido = doneWeeks()===TOT();
 
   /* Título = onde você está (era o slogan fixo "Um ano de fundamentos" a cada visita).
      Patente saiu daqui: tem card próprio logo abaixo. Com as 52 semanas feitas, o hero
      vira o encerramento em vez de "Continuar semana 52". */
   const heroTexto = concluido
     ? `<h1 class="h-2xl hero__title">${L('Challenge 52 concluído','Challenge 52 complete')}</h1>
-       <p class="lede">${L(`${nf(total())} desenhos em 52 semanas. Patente final: ${esc(rk.name)}.`,
-                           `${nf(total())} drawings in 52 weeks. Final rank: ${esc(rk.name)}.`)}</p>
+       <p class="lede">${L(`${nf(total())} desenhos em ${TOT()} semanas. Patente final: ${esc(rk.name)}.`,
+                           `${nf(total())} drawings in ${TOT()} weeks. Final rank: ${esc(rk.name)}.`)}</p>
        <div class="actions actions--cta" style="margin-top:22px">
          <button class="btn btn--neutral btn--lg" id="heroNovo">${ic('plus')} ${L('Começar outro desafio','Start another challenge')}</button>
          <a class="btn btn--lg" href="#/conquistas">${ic('trophy')} ${L('Ver conquistas','See achievements')}</a>
        </div>`
-    : `<h1 class="h-2xl hero__title">${L(`Semana ${wn} de 52`,`Week ${wn} of 52`)}</h1>
-       <p class="lede">${L('Mês','Month')} ${m.n} · ${esc(mTitle(m))}</p>
+    : `<h1 class="h-2xl hero__title">${completo() ? L(`Semana ${wn} de 52`,`Week ${wn} of 52`) : L(`Semana ${wn}`,`Week ${wn}`)}</h1>
+       <p class="lede">${L('Mês','Month')} ${m.n} · ${esc(mTitle(m))}${completo()?'':
+         ' · '+L(`${posSemana(wn)+1}ª de ${TOT()} no seu perfil`,`${posSemana(wn)+1} of ${TOT()} in your profile`)}</p>
        <div class="actions actions--cta" style="margin-top:22px">
          <a class="btn btn--neutral btn--lg" href="#/mapa">${ic('map')} ${L('Ver mapa','See map')}</a>
          <a class="btn btn--lg" href="#/semana/${wn}">${L('Continuar semana','Continue week')} ${wn} ${ic('arrow')}</a>
@@ -1048,7 +1145,7 @@ function viewPainel(){
   </section>
 
   <section class="stats rv" style="--i:1">
-    <div class="stat"><b><span data-up="${doneWeeks()}">0</span><small>/52</small></b><span>${L('Semanas fechadas','Weeks done')}</span></div>
+    <div class="stat"><b><span data-up="${doneWeeks()}">0</span><small>/${TOT()}</small></b><span>${L('Semanas fechadas','Weeks done')}</span></div>
     <div class="stat"><b data-up="${total()}">0</b><span>${L('Desenhos registrados','Drawings logged')}</span></div>
     <div class="stat ${st.cur>0?'stat--hl':''}"><b data-up="${st.cur}">0</b><span>${L('Dias em sequência','Day streak')}</span></div>
     <div class="stat"><b data-up="${st.best}">0</b><span>${L('Melhor sequência','Best streak')}</span></div>
@@ -1058,7 +1155,7 @@ function viewPainel(){
   <section class="card rv" style="--i:2"><div class="card__body">
     <div class="between" style="margin-bottom:10px">
       <div class="row" style="gap:8px">
-        <span class="pill pill--neutral">${L('Patente','Rank')} ${rk.i+1}/${RANKS.length}</span>
+        <span class="pill pill--neutral">${L('Patente','Rank')} ${rk.i+1}/${rk.n}</span>
         <strong class="h-xs">${esc(rk.name)}</strong>
       </div>
       <span class="t-sm caption">${rk.next
@@ -1132,12 +1229,12 @@ function viewPainel(){
 
   <section class="rv" style="--i:6">
     <div class="between between--cta" style="margin-bottom:14px">
-      <div><p class="eyebrow">${L('A jornada','The journey')}</p><h2 class="h-sm">${L('12 meses temáticos','12 themed months')}</h2></div>
+      <div><p class="eyebrow">${L('A jornada','The journey')}</p><h2 class="h-sm">${L(`${MES().length} meses temáticos`,`${MES().length} themed months`)}</h2></div>
       <a class="btn btn--ghost btn--sm" href="#/mapa">${L('Ver todas as semanas','See all weeks')} ${ic('arrow',16)}</a>
     </div>
     <div class="cardgrid">
-      ${MONTHS.map(mm=>{
-        const p2=monthPct(mm.n), done=monthDone(mm.n);
+      ${MES().map(mm=>{
+        const p2=monthPct(mm.n), done=monthDone(mm.n), nws=WK().filter(w=>w.month===mm.n).length;
         return `<a class="wk ${done?'wk--done':''}" href="#/mapa" data-jump="m${mm.n}">
           <div class="wk__top">
             <span class="avatar avatar--sm ${done?'avatar--success':''}">${String(mm.n).padStart(2,'0')}</span>
@@ -1145,7 +1242,7 @@ function viewPainel(){
           </div>
           <div class="wk__t">${esc(mTitle(mm))}</div>
           ${bar(p2, done?'fill--success':'', 'track--sm')}
-          <div class="wk__foot"><span>${L('Semanas','Weeks')} ${mm.first}–${mm.last}</span></div></a>`;
+          <div class="wk__foot"><span>${completo() ? `${L('Semanas','Weeks')} ${mm.first}–${mm.last}` : L(`${nws} semana${nws>1?'s':''}`,`${nws} week${nws>1?'s':''}`)}</span></div></a>`;
       }).join('')}
     </div>
   </section>
@@ -1212,8 +1309,8 @@ const DIAS_SEM=()=>L(['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],['Sun','Mon','
 let heatSel=null;
 function semanaDoDesafio(k){
   if(!S.startDate) return null;
-  const n=Math.floor((Date.parse(k)-Date.parse(S.startDate))/864e5/7)+1;
-  return n>=1 && n<=WEEKS.length ? n : null;
+  const i=Math.floor((Date.parse(k)-Date.parse(S.startDate))/864e5/7);
+  return i>=0 && i<TOT() ? WK()[i].n : null;
 }
 function heatDia(x){
   const hoje=x.k===today(), ano=x.k.slice(0,4)!==today().slice(0,4);
@@ -1322,9 +1419,10 @@ function viewMapa(){
   return `<div class="stack">
   <header class="pagehead rv">
     <p class="eyebrow">${L('Mapa do desafio','Challenge map')}</p>
-    <h1 class="h-xl">${L('52 semanas, 12 territórios','52 weeks, 12 territories')}</h1>
-    <p class="lede lede--full">${L(`${doneWeeks()} de 52 semanas concluídas. Abra qualquer semana para ver as metas e o material.`,
-      `${doneWeeks()} of 52 weeks completed. Open any week to see its goals and material.`)}</p>
+    <h1 class="h-xl">${L(`${TOT()} semanas, ${MES().length} territórios`,`${TOT()} weeks, ${MES().length} territories`)}</h1>
+    <p class="lede lede--full">${L(`${doneWeeks()} de ${TOT()} semanas concluídas. Abra qualquer semana para ver as metas e o material.`,
+      `${doneWeeks()} of ${TOT()} weeks completed. Open any week to see its goals and material.`)}${completo()?'':
+      ' '+L(`Perfil: ${esc(nomePerfis(S.perfis))}.`,`Profile: ${esc(nomePerfis(S.perfis))}.`)}</p>
     <div class="segmented segmented--fill" id="filters" style="margin-top:18px" role="radiogroup" aria-label="${L('Filtrar semanas','Filter weeks')}">
       <button data-f="all" role="radio" aria-checked="true">${L('Todas','All')}</button>
       <button data-f="open" role="radio" aria-checked="false">${L('Em aberto','Open')}</button>
@@ -1340,12 +1438,12 @@ function viewMapa(){
       acao:`<a class="btn" href="#/semana/${nowWeek()}">${L('Abrir semana','Open week')} ${nowWeek()} ${ic('arrow',18)}</a>`,
       attrs:'data-vazio="done" hidden' })}
   ${vazio({ icone:'trophy', titulo:L('Nenhuma semana em aberto','No open weeks'),
-      texto:L('Você concluiu as 52 semanas do desafio.','You completed all 52 weeks of the challenge.'),
+      texto:L('Você concluiu todas as semanas do desafio.','You completed every week of the challenge.'),
       acao:`<a class="btn" href="#/conquistas">${L('Ver conquistas','See achievements')} ${ic('arrow',18)}</a>`,
       attrs:'data-vazio="open" hidden' })}
 
-  ${MONTHS.map((m,mi)=>{
-    const ws=WEEKS.filter(w=>w.month===m.n), p=monthPct(m.n), done=monthDone(m.n);
+  ${MES().map((m,mi)=>{
+    const ws=WK().filter(w=>w.month===m.n), p=monthPct(m.n), done=monthDone(m.n);
     return `<section class="monthsec rv" id="m${m.n}" style="--i:${1+mi*0.3}">
       <div class="monthsec__head">
         <div class="between">
@@ -1353,7 +1451,8 @@ function viewMapa(){
             <span class="avatar avatar--lg avatar--sq ${done?'avatar--success':''}">${String(m.n).padStart(2,'0')}</span>
             <div>
               <h2 class="h-sm">${esc(mTitle(m))}</h2>
-              <p class="m-0 t-sm caption">${L(`${esc(m.en)} · semanas ${m.first}–${m.last}`,`Weeks ${m.first}–${m.last}`)}</p>
+              <p class="m-0 t-sm caption">${completo() ? L(`${esc(m.en)} · semanas ${m.first}–${m.last}`,`Weeks ${m.first}–${m.last}`)
+                : L(`${esc(m.en)} · semana${ws.length>1?'s':''} ${ws.map(w=>w.n).join(', ')}`,`Week${ws.length>1?'s':''} ${ws.map(w=>w.n).join(', ')}`)}</p>
             </div>
           </div>
           <div class="gap-10 row monthsec__prog">
@@ -1406,8 +1505,17 @@ function viewSemana(n){
         acao:`<a class="btn btn--neutral" href="#/mapa">${ic('map',18)} ${L('Ver mapa','See map')}</a>
               <a class="btn" href="#/semana/${atual}">${L('Ir para a semana','Go to week')} ${atual} ${ic('arrow',18)}</a>` })}</div>`;
   }
+  if(!naTrilha(w.n)){
+    const atual=nowWeek();
+    return `<div class="stack"><h1 class="h-lg">${L('Semana','Week')} ${w.n} · ${esc(wTitle(w))}</h1>
+      ${vazio({ icone:'map', titulo:L('Esta semana não faz parte do seu perfil','This week is not part of your profile'),
+        texto:L(`Seu desafio tem as semanas de ${esc(nomePerfis(S.perfis))}. Para incluir outras, mude o perfil em Ajustes.`,
+                `Your challenge has the weeks for ${esc(nomePerfis(S.perfis))}. To include others, change the profile in Settings.`),
+        acao:`<a class="btn btn--neutral" href="#/ajustes">${ic('settings',18)} ${L('Ajustes','Settings')}</a>
+              <a class="btn" href="#/semana/${atual}">${L('Ir para a semana','Go to week')} ${atual} ${ic('arrow',18)}</a>` })}</div>`;
+  }
   const m=MONTHS[w.month-1], wt=weekTotals(w), done=weekDone(w.n), dates=weekDates(w.n);
-  const prev=w.n>1?w.n-1:null, next=w.n<52?w.n+1:null;
+  const prev=vizinha(w.n,-1), next=vizinha(w.n,1);
   const gesture=[19,20,21,22,29].includes(w.n);
   const tempoGesto=GESTURE_SECS[w.n];
 
@@ -1420,10 +1528,10 @@ function viewSemana(n){
     </div>
     <div class="gap-6 actions semnav">
       <a class="btn btn--ghost btn--sm semnav__mapa" href="#/mapa">${ic('map',16)} ${L('Mapa','Map')}</a>
-      <span class="t-sm caption num" style="margin:0 4px">${w.n} / 52</span>
-      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${prev||1}"
+      <span class="t-sm caption num" style="margin:0 4px">${posSemana(w.n)+1} / ${TOT()}</span>
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${prev||w.n}"
          ${prev?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="${L('Semana anterior','Previous week')}">${ic('left',16)}</a>
-      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${next||52}"
+      <a class="btn btn--neutral btn--sm btn--icon" href="#/semana/${next||w.n}"
          ${next?'':'aria-disabled="true" style="opacity:.4;pointer-events:none"'} aria-label="${L('Próxima semana','Next week')}">${ic('right',16)}</a>
     </div>
   </div>
@@ -1675,17 +1783,17 @@ function bindGrade(n){
 
 /* ═══════════════════ view · conquistas ═══════════════════ */
 function viewConquistas(){
-  const unlocked=BADGES.filter(b=>S.badges[b.id]).length, st=streak(), rk=rank();
+  const BG=badgesAtivos(), unlocked=BG.filter(b=>S.badges[b.id]).length, st=streak(), rk=rank();
   return `<div class="stack">
   <header class="pagehead rv">
     <p class="eyebrow">${L('Conquistas','Achievements')}</p>
-    <h1 class="h-xl">${L(`${unlocked} de ${BADGES.length} desbloqueadas`,`${unlocked} of ${BADGES.length} unlocked`)}</h1>
+    <h1 class="h-xl">${L(`${unlocked} de ${BG.length} desbloqueadas`,`${unlocked} of ${BG.length} unlocked`)}</h1>
     <p class="lede lede--full">${L('Marcos de volume, constância e progressão pelo desafio.','Milestones of volume, consistency and progress through the challenge.')}</p>
   </header>
 
   <section class="stats rv" style="--i:1">
     <div class="stat stat--hl"><b data-up="${rk.xp}">0</b><span>${L('XP total','Total XP')}</span></div>
-    <div class="stat stat--texto"><b>${esc(rk.name)}</b><span>${L('Patente','Rank')} ${rk.i+1}/${RANKS.length}</span></div>
+    <div class="stat stat--texto"><b>${esc(rk.name)}</b><span>${L('Patente','Rank')} ${rk.i+1}/${rk.n}</span></div>
     <div class="stat"><b data-up="${st.best}">0</b><span>${L('Melhor sequência','Best streak')}</span></div>
     <div class="stat"><b data-up="${S.timerUses||0}">0</b><span>${L('Usos do cronômetro','Timer uses')}</span></div>
     <div class="stat"><b data-up="${S.spins||0}">0</b><span>${L('Giros da roleta','Wheel spins')}</span></div>
@@ -1697,7 +1805,7 @@ function viewConquistas(){
       acao:`<a class="btn" href="#/semana/${nowWeek()}">${L('Abrir semana','Open week')} ${nowWeek()} ${ic('arrow',18)}</a>` })}</div>`}
 
   <div class="badges">
-    ${BADGES.map((b,i)=>{const got2=S.badges[b.id];
+    ${BG.map((b,i)=>{const got2=S.badges[b.id];
       return `<article class="badge ${got2?'badge--got':'badge--locked'} rv" style="--i:${2+i*0.2}">
         <span class="badge__ico" aria-hidden="true">${b.i}</span>
         <div style="min-width:0"><b>${esc(bN(b))}</b><p>${esc(bD(b))}</p>
@@ -1716,7 +1824,7 @@ function viewConquistas(){
       <thead><tr><th style="width:44px">#</th><th>${L('Semana','Week')}</th><th class="col-ex">${L('Exercícios','Exercises')}</th>
         <th class="r">${L('Feito','Done')}</th><th class="r">${L('Meta','Goal')}</th><th class="r" style="width:120px">${L('Progresso','Progress')}</th></tr></thead>
       <tbody>
-      ${WEEKS.map(w=>{const wt=weekTotals(w), d=weekDone(w.n);
+      ${WK().map(w=>{const wt=weekTotals(w), d=weekDone(w.n);
         return `<tr>
           <td class="num caption">${String(w.n).padStart(2,'0')}</td>
           <td><a href="#/semana/${w.n}">${esc(wTitle(w))}</a></td>
@@ -1864,7 +1972,7 @@ function viewGuia(){
 
 /* ═══════════════════ view · ajustes ═══════════════════ */
 function viewAjustes(){
-  const tot = LEVEL_TOTALS;
+  const tot = totaisDe(WK()), dias = TOT()*7;
   return `<div class="stack">
   <header class="pagehead rv">
     <p class="eyebrow">${esc(S.name)}</p>
@@ -1894,6 +2002,15 @@ function viewAjustes(){
   </section>
 
   <div class="rv">
+    <h2 class="h-sm" id="perfilTitulo">${L('Perfil de artista','Artist profile')}</h2>
+    <p class="t-sm caption" style="margin:4px 0 0">${L(`O perfil define quais semanas fazem parte do desafio. Trocar mantém tudo o que você
+      registrou; semanas que saem do perfil só deixam de aparecer.`,
+      `The profile sets which weeks are part of the challenge. Changing it keeps everything you logged;
+      weeks that leave the profile are just hidden.`)}</p>
+  </div>
+  <div class="rv" id="ajPerfis">${cardsPerfil(S.perfis,'data-ajperfil')}</div>
+
+  <div class="rv">
     <h2 class="h-sm" id="nivelTitulo">${L('Nível de compromisso','Commitment level')}</h2>
     <p class="t-sm caption" style="margin:4px 0 0">${L(`Trocar de nível recalcula as metas. Os registros são
       preservados; se a troca desfizer semanas concluídas, você vê o impacto antes de confirmar.`,
@@ -1909,7 +2026,7 @@ function viewAjustes(){
       </div>
       <div class="gap-6 row">
         <span class="pill pill--neutral">${nf(tot[i])} ${L('desenhos','drawings')}</span>
-        <span class="pill pill--neutral">~${Math.ceil(tot[i]/364)}/${L('dia','day')}</span>
+        <span class="pill pill--neutral">~${Math.ceil(tot[i]/dias)}/${L('dia','day')}</span>
       </div>
       <p class="m-0 t-sm caption">${esc(lvDesc(l))}</p>
     </button>`).join('')}
@@ -2096,7 +2213,7 @@ function bindPainel(){
   const btn=$('#roletaBtn'), out=$('#roletaOut');
   btn && btn.addEventListener('click',()=>{
     const pool=[];
-    WEEKS.forEach(w=>w.ex.forEach((e,i)=>{
+    WK().forEach(w=>w.ex.forEach((e,i)=>{
       const t=target(w,i), c=got(w,i);
       if(c<t) pool.push({w,e,i,falta:t-c});
     }));
@@ -2315,6 +2432,21 @@ function bindSemana(n){
   });
   timerCtx={ week:n };
 }
+function ligarPerfisAjustes(){
+  $$('[data-ajperfil]').forEach(b=>b.addEventListener('click',()=>{
+    const novo=alternarPerfil(S.perfis,b.dataset.ajperfil);
+    if(novo.join(',')===normPerfis(S.perfis).join(',')) return;
+    S.perfis=novo; save(); checkBadges(true);
+    const box=$('#ajPerfis'); box.innerHTML=cardsPerfil(S.perfis,'data-ajperfil'); ligarPerfisAjustes();
+    const f=$(`[data-ajperfil="${b.dataset.ajperfil}"]`,box); f && f.focus();
+    // os totais dos níveis dependem das semanas do perfil
+    const tot=totaisDe(WK()), dias=TOT()*7;
+    $$('[data-lvl]').forEach(x=>{ const i=LEVELS.findIndex(l=>l.id===x.dataset.lvl), pills=$$('.pill',x);
+      if(pills[0]) pills[0].textContent=nf(tot[i])+' '+L('desenhos','drawings');
+      if(pills[1]) pills[1].textContent='~'+Math.ceil(tot[i]/dias)+'/'+L('dia','day'); });
+    announce(L(`Perfil: ${nomePerfis(S.perfis)}. ${TOT()} semanas.`,`Profile: ${nomePerfis(S.perfis)}. ${TOT()} weeks.`));
+  }));
+}
 /* Mostra o que a troca de nível desfaz ANTES de aplicar. Subir de nível pode tirar semanas
    da lista de concluídas e baixar a patente; isso acontecia em silêncio. Sem perda, aplica direto. */
 function impactoNivel(novo){
@@ -2451,6 +2583,7 @@ function bindAjustes(){
   });
 
   $$('[data-lvl]').forEach(b=>b.addEventListener('click',()=>trocarNivel(b.dataset.lvl)));
+  ligarPerfisAjustes();
   $$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
     trocarIdioma(b.dataset.lang); $(`[data-lang="${b.dataset.lang}"]`)?.focus();
   }));
@@ -2750,8 +2883,8 @@ document.addEventListener('keydown',ev=>{
   const m=location.hash.match(/#\/semana\/(\d+)/);
   if(m){
     const n=Number(m[1]);
-    if(ev.key==='ArrowLeft' && n>1) location.hash='#/semana/'+(n-1);
-    if(ev.key==='ArrowRight'&& n<52) location.hash='#/semana/'+(n+1);
+    const alvo = S ? vizinha(n, ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0) : null;
+    if(alvo && alvo!==n && (ev.key==='ArrowLeft'||ev.key==='ArrowRight')) location.hash='#/semana/'+alvo;
   }
 });
 window.addEventListener('hashchange',route);

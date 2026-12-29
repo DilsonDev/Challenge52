@@ -568,6 +568,36 @@ test('alterar senha: confere a senha atual antes de trocar', async () => {
   assert.equal(sem('modoConta("alterar-senha")'), 'entrar', 'sem login vai para entrar');
 });
 
+test('perfil de artista: o desafio só tem as semanas do perfil', () => {
+  const { js } = criarApp();
+  js(`DB = emptyDB(); createChallenge({ name: 'P', level: 'STANDARD', startDate: '2026-01-05', perfis: ['personagens'] }); syncS();`);
+  assert.equal(js('S.perfis.join()'), 'personagens');
+  assert.equal(js('TOT()'), 23);
+  assert.equal(js('nowWeek()'), 5, 'a primeira semana do perfil');
+  assert.equal(js('naTrilha(1)'), false);
+  assert.equal(js('vizinha(26, 1)'), 34, 'a próxima pula para a semana seguinte do perfil');
+  // cronograma pela posição no perfil: a semana 7 é a segunda
+  assert.equal(js('iso(weekDates(7).a)'), '2026-01-12');
+  // patente: um degrau por mês do perfil, e o último é sempre o nome final
+  const rk = js('rank()');
+  assert.equal(rk.n, js('MES().length') + 1);
+  assert.equal(js('rankLadder().length'), rk.n);
+  // conquistas presas a meses fora do perfil somem (mês 12, semana 1)
+  const ids = js('badgesAtivos().map(b=>b.id).join()').split(',');
+  assert.ok(!ids.includes('cor') && !ids.includes('w1') && ids.includes('anatomia'));
+  // dois perfis: união sem repetir semanas; "completo" volta às 52
+  js(`S.perfis = alternarPerfil(S.perfis, 'criaturas')`);
+  assert.equal(js('TOT()'), 28);
+  js(`S.perfis = alternarPerfil(S.perfis, 'completo')`);
+  assert.equal(js('TOT()'), 52);
+});
+
+test('perfil de artista: desafios antigos e backups ficam com as 52 semanas', () => {
+  const { js } = criarApp();
+  assert.equal(js(`normChallenge({ name: 'Antigo', level: 'LIGHT' }).perfis.length`), 0);
+  assert.equal(js(`normChallenge({ perfis: ['pintura', 'inexistente', 'pintura'] }).perfis.join()`), 'pintura');
+});
+
 test('grade de estudos: visitante vê as 52 semanas e as metas dos 4 níveis, sem desafio', () => {
   const { js } = criarApp();
   assert.equal(js('S'), null);

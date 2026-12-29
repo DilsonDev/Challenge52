@@ -221,9 +221,14 @@ Tudo fica no `localStorage` deste navegador, chave `c52.db.v2`, no formato:
 
 ```js
 { v:2, active:'<id>', theme:'light|dark', lang:'pt|en', sound:true, keys:true,
-  challenges:{ '<id>': { name, level, startDate, counts, log, notes, badges, timerUses, spins, upd } },
+  challenges:{ '<id>': { name, level, startDate, perfis, counts, log, notes, badges, timerUses, spins, upd } },
   apagados:{ '<id>': <quando foi apagado, ms> } }
 ```
+
+`perfis` é o perfil de artista do desafio (`personagens`, `criaturas`, `cenarios`, `objetos`,
+`pintura`, um ou mais). O desafio passa a ter só as semanas desses perfis (lista em `PERFIS`, em
+`app.js`), com patentes, conquistas e cronograma recalculados. Lista vazia = ilustração completa,
+as 52 semanas — é o caso dos desafios criados antes dos perfis.
 
 Ao carregar, o estado passa por `normDB()`: contadores fora do formato, semanas ou exercícios
 inexistentes, datas inválidas e níveis desconhecidos são descartados ou corrigidos, em vez de

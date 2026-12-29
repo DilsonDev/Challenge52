@@ -750,6 +750,19 @@ select.input option{background:var(--surface-container); color:var(--on-surface)
 .levels,.oblevels{display:grid; gap:12px}
 .levels{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .oblevels{grid-template-columns:1fr 1fr}
+/* perfil de artista: escolha múltipla, mesmo card do nível */
+.perfis{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.perfil{gap:10px}
+.perfil .pill{align-self:flex-start}
+.perfil .between{flex-wrap:nowrap; align-items:flex-start; gap:12px}
+.perfil .between>.row{flex-wrap:nowrap; min-width:0; align-items:center}
+/* escolha múltipla: caixa com check, não o círculo do rádio */
+.perfil .lvl__dot{border-radius:6px}
+.perfil.lvl--on .lvl__dot{background:var(--primary)}
+.perfil .lvl__dot::after{width:14px; height:14px; border-radius:0; background:var(--on-primary);
+  -webkit-mask:var(--chk) center/contain no-repeat; mask:var(--chk) center/contain no-repeat;
+  --chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.perfis__resumo{margin:14px 0 0}
 @media (max-width:520px){.oblevels{grid-template-columns:1fr}}
 .lvl{text-align:left; display:flex; flex-direction:column; gap:8px; padding:16px;
   background:transparent; border:0; border-radius:var(--shape-l); cursor:pointer;
